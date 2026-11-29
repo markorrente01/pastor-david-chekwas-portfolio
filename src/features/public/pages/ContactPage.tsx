@@ -169,7 +169,7 @@ export function ContactPage() {
 
                 <span className="block overflow-hidden pb-[0.12em]">
                   <span
-                    className="block"
+                    className="block whitespace-nowrap text-[0.86em]"
                     data-contact-hero-line
                   >
                     CONVERSATION.
