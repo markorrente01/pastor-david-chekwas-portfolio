@@ -107,7 +107,7 @@ export function useHomeSectionAnimations(
           );
 
           if (gallerySection && galleryTrack) {
-            media.add("(min-width: 1024px)", () => {
+            media.add("(min-width: 1024px) and (min-height: 760px)", () => {
               const getDistance = () =>
                 Math.max(
                   0,

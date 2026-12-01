@@ -33,7 +33,7 @@ const mediaItems = [
 export function MediaShowcase() {
   return (
     <Section
-      className="media-showcase overflow-hidden bg-brand-ink py-24 text-white sm:py-32 lg:min-h-screen lg:py-20"
+      className="media-showcase overflow-hidden bg-brand-ink py-24 text-white sm:py-32 lg:min-h-screen lg:py-12"
       data-gallery-section
     >
       <Container size="wide">
@@ -66,11 +66,11 @@ export function MediaShowcase() {
           {mediaItems.map((item, index) => (
             <article
               key={item.number}
-              className={`media-gallery-card group relative isolate flex min-h-[430px] w-[84vw] max-w-[780px] shrink-0 flex-col justify-between overflow-hidden bg-brand-charcoal p-7 sm:min-h-[520px] sm:p-10 lg:min-h-[570px] ${
+              className={`media-gallery-card group relative isolate flex min-h-[430px] w-[84vw] max-w-[780px] shrink-0 flex-col justify-between overflow-hidden bg-brand-charcoal p-7 sm:min-h-[520px] sm:p-10 lg:h-[clamp(340px,calc(100svh-390px),570px)] lg:min-h-0 ${
                 item.featured
                   ? "lg:w-[68vw]"
                   : "lg:w-[44vw]"
-              } ${index === 1 ? "lg:my-12" : ""}`}
+              } ${index === 1 ? "lg:my-6" : ""}`}
             >
               <img
                 src={item.image}

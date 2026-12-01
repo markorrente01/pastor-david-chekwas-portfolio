@@ -1,308 +1,453 @@
 import { useRef } from "react";
-import {
-  ArrowUpRight,
-  Compass,
-  Lightbulb,
-  Target,
-  Users,
-} from "lucide-react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Container } from "../../../shared/ui/container";
-import { Section } from "../../../shared/ui/section";
+import { AboutTimeline } from "../components/about/AboutTimeline";
+import "./../components/about/AboutTimeline.css";
 import { useAboutPageAnimations } from "../hooks/useAboutPageAnimations";
 
-const principles = [
-  {
-    number: "01",
-    icon: Lightbulb,
-    title: "Think differently",
-    description:
-      "Challenge familiar assumptions, ask better questions and remain open to possibilities beyond the obvious.",
-  },
-  {
-    number: "02",
-    icon: Users,
-    title: "Put people first",
-    description:
-      "Meaningful progress starts with people. Ideas matter most when they create opportunities and make a difference.",
-  },
-  {
-    number: "03",
-    icon: Target,
-    title: "Build with intention",
-    description:
-      "Turn ambition into deliberate action, with a clear sense of direction and a focus on lasting impact.",
-  },
-];
-
-const focusAreas = [
-  {
-    number: "01",
-    title: "Entrepreneurship",
-    description:
-      "Exploring opportunities, building ideas and creating value through business.",
-  },
-  {
-    number: "02",
-    title: "Leadership",
-    description:
-      "Encouraging a more thoughtful approach to influence, responsibility and decision-making.",
-  },
-  {
-    number: "03",
-    title: "Human potential",
-    description:
-      "Inspiring people to see possibilities, develop their capacity and take meaningful action.",
-  },
-];
-
-export function AboutPage() {
+export default function AboutPage() {
   const pageRef = useRef<HTMLDivElement>(null);
 
   useAboutPageAnimations(pageRef);
 
   return (
-    <div ref={pageRef}>
-      <Section className="overflow-hidden bg-brand-ivory pb-20 pt-16 sm:pb-28 sm:pt-24">
-        <Container size="wide">
-          <div className="mb-12 flex items-center gap-3 text-[10px] font-semibold tracking-[0.24em] text-brand-muted sm:mb-16">
-            <span className="h-px w-8 bg-brand-gold" />
-            THE PERSON BEHIND THE IDEAS
-          </div>
+    <main ref={pageRef} className="bg-[#F5F2EB] text-[#111111]">
+      {/* HERO */}
+      <section className="relative min-h-[90svh] overflow-hidden bg-[#F5F2EB]">
+        <div className="mx-auto grid min-h-[90svh] max-w-[1600px] items-center gap-12 px-6 pb-20 pt-10 sm:px-10 lg:grid-cols-[1.1fr_0.9fr] lg:px-16 lg:pb-24 lg:pt-10">
+          <div className="relative z-10">
+            <p className="mb-9 text-[10px] font-semibold uppercase tracking-[0.35em] text-[#8D6A2D]">
+              The person behind the perspective
+            </p>
 
-          <div className="grid items-center gap-14 lg:grid-cols-[1.08fr_.92fr] lg:gap-20">
-            <div>
-              <p className="mb-6 text-xs font-semibold uppercase tracking-[0.18em] text-brand-muted">
-                Entrepreneur · Strategist · Speaker
+            <div className="overflow-hidden">
+              <p
+                className="text-[clamp(3.7rem,9vw,9.5rem)] font-medium leading-[0.82] tracking-[-0.085em]"
+                data-about-hero-line
+              >
+                I am David.
+              </p>
+            </div>
+
+            <div className="mt-2 overflow-hidden">
+              <p
+                className="font-serif text-[clamp(3.3rem,8vw,8.5rem)] italic leading-[0.9] tracking-[-0.075em] text-[#9A7539]"
+                data-about-hero-line
+              >
+                I think bigger.
+              </p>
+            </div>
+
+            <div className="mt-2 overflow-hidden">
+              <p
+                className="text-[clamp(3.1rem,7.4vw,7.8rem)] font-medium leading-[0.9] tracking-[-0.08em]"
+                data-about-hero-line
+              >
+                I build forward.
+              </p>
+            </div>
+
+            <div className="mt-12 max-w-xl" data-about-reveal>
+              <p className="text-base leading-8 text-black/60 sm:text-lg">
+                I am an entrepreneur, business strategist and speaker
+                interested in one enduring question: what becomes possible
+                when we challenge the way things have always been done?
               </p>
 
-              <h1 className="max-w-3xl font-display text-[clamp(3.3rem,7vw,6.7rem)] font-semibold leading-[0.98] tracking-[-0.075em] text-brand-ink">
-                <span className="block overflow-hidden pb-[0.08em]">
-                  <span data-about-hero-line className="inline-block">
-                    A wider view.
-                  </span>
-                </span>
-                <span className="block overflow-hidden pb-[0.08em]">
-                  <span data-about-hero-line className="inline-block font-editorial font-normal italic tracking-[-0.045em] text-brand-gold">
-                    A better future.
-                  </span>
-                </span>
-              </h1>
-
-              <p className="mt-8 max-w-xl text-base leading-8 text-brand-muted sm:text-lg sm:leading-9">
-                David Chekwas is an entrepreneur, strategist and speaker
-                interested in the ideas, leadership and opportunities shaping
-                tomorrow. His perspective centres on challenging familiar
-                thinking and helping people turn possibility into progress.
-              </p>
-
-              <div className="mt-10 flex flex-wrap gap-4">
+              <div className="mt-9 flex flex-wrap items-center gap-7">
                 <Link
                   to="/speaking"
-                  className="site-button inline-flex min-h-12 items-center gap-3 rounded-full px-6 text-sm font-semibold"
+                  className="group inline-flex items-center gap-3 border-b border-[#111111] pb-3 text-[10px] font-semibold uppercase tracking-[0.2em] transition-colors hover:border-[#9A7539] hover:text-[#9A7539]"
                 >
-                  Explore speaking
-                  <ArrowUpRight size={17} aria-hidden="true" />
+                  Explore my work
+                  <ArrowUpRight
+                    size={15}
+                    className="transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"
+                  />
                 </Link>
 
-                <Link
-                  to="/contact"
-                  data-button-tone="outline"
-                  className="inline-flex min-h-12 items-center gap-3 rounded-full border border-brand-ink/20 px-6 text-sm font-semibold text-brand-ink transition-colors hover:border-brand-gold hover:bg-brand-gold/10"
+                <a
+                  href="#my-story"
+                  className="inline-flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-black/45 transition-colors hover:text-[#9A7539]"
                 >
-                  Start a conversation
-                  <ArrowUpRight size={17} aria-hidden="true" />
-                </Link>
+                  The story so far
+                  <ArrowDown size={14} />
+                </a>
               </div>
             </div>
+          </div>
 
-            <div className="relative mx-auto w-full max-w-[540px]">
-              <div className="absolute -right-4 -top-4 z-10 hidden size-24 border border-brand-gold sm:block" />
-              <div className="relative aspect-[4/5] overflow-hidden bg-brand-charcoal">
-                <img
-                  src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=1100&q=85"
-                  alt="Temporary portrait placeholder for the About page"
-                  className="h-full w-full object-cover grayscale-[25%]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-brand-ink/80 via-transparent to-brand-ink/10" />
-                <div className="absolute inset-x-0 bottom-0 p-7 sm:p-9">
-                  <span className="text-[10px] font-semibold tracking-[0.2em] text-brand-gold">
-                    THE BIGGER PICTURE
-                  </span>
-                  <p className="mt-3 max-w-sm font-editorial text-3xl italic leading-tight text-white sm:text-4xl">
-                    Think beyond what is. Build what could be.
+          <div
+            className="relative mx-auto w-full max-w-[590px] lg:ml-auto lg:h-[min(68svh,680px)]"
+            data-about-hero-image
+          >
+            <div className="relative aspect-[4/5] overflow-hidden bg-[#D8D0C1] lg:aspect-auto lg:h-full">
+              <img
+                src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=1300&q=90"
+                alt="Portrait representing David Chekwas"
+                className="h-full w-full object-cover object-center"
+                fetchPriority="high"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
+              <div className="absolute bottom-7 left-7 right-7 flex items-end justify-between text-white">
+                <div>
+                  <p className="text-[9px] uppercase tracking-[0.3em] text-white/65">
+                    The bigger picture
+                  </p>
+                  <p className="mt-2 font-serif text-2xl italic">
+                    Think beyond the obvious.
                   </p>
                 </div>
+                <span className="text-[9px] uppercase tracking-[0.2em] text-white/60">
+                  DC / 01
+                </span>
               </div>
-              <p className="mt-4 text-right text-[9px] tracking-[0.18em] text-brand-muted">
-                TEMPORARY PORTRAIT — REPLACE WITH APPROVED IMAGE
-              </p>
+            </div>
+
+            <div className="absolute -bottom-6 -left-5 hidden h-28 w-28 border border-[#9A7539]/50 sm:block" />
+            <div className="absolute -right-5 -top-5 hidden h-24 w-24 bg-[#D6A84B] sm:block" />
+          </div>
+        </div>
+
+        <div className="absolute bottom-7 left-6 hidden text-[9px] uppercase tracking-[0.25em] text-black/35 lg:block">
+          Entrepreneur / Strategist / Speaker
+        </div>
+        <div className="absolute bottom-7 right-6 hidden text-[9px] uppercase tracking-[0.25em] text-black/35 lg:block">
+          01 — Introduction
+        </div>
+      </section>
+
+      {/* PERSONAL INTRODUCTION */}
+      <section
+        data-about-intro
+        className="relative isolate overflow-hidden bg-white px-6 py-28 sm:px-10 sm:py-36 lg:px-16 lg:py-44"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-24 top-20 select-none font-serif text-[24rem] leading-none tracking-[-0.12em] text-[#F5F2EB]/80"
+        >
+          01
+        </div>
+
+        <div className="relative mx-auto grid max-w-[1440px] gap-16 lg:grid-cols-[0.65fr_1.35fr] lg:gap-24">
+          <div className="relative" data-about-intro-aside>
+            <p className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.35em] text-[#9A7539]">
+              <span className="h-px w-8 bg-[#9A7539]" />
+              Beyond the biography
+            </p>
+
+            <p className="mt-8 max-w-xs text-sm leading-8 text-black/45">
+              I am interested in what drives people, what moves businesses
+              forward and what happens when ambition meets intentional action.
+            </p>
+
+            <div className="mt-14 hidden items-center gap-4 lg:flex">
+              <div className="relative flex size-16 items-center justify-center rounded-full border border-[#9A7539]/30">
+                <span className="size-2 rounded-full bg-[#D6A84B]" />
+                <span className="absolute inset-2 rounded-full border border-[#9A7539]/20" />
+              </div>
+              <div>
+                <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-black/35">
+                  A way of thinking
+                </p>
+                <p className="mt-1 font-serif text-lg italic text-[#9A7539]">
+                  Always becoming.
+                </p>
+              </div>
             </div>
           </div>
-        </Container>
-      </Section>
 
-      <Section className="bg-brand-ink py-24 text-brand-white sm:py-32">
-        <Container size="wide">
-          <div className="grid gap-12 lg:grid-cols-[.75fr_1.25fr] lg:gap-24">
-            <div>
-              <p className="mb-6 flex items-center gap-3 text-[10px] font-semibold tracking-[0.22em] text-brand-gold">
-                <span className="h-px w-8 bg-brand-gold" />
-                A POINT OF VIEW
-              </p>
-              <h2
-                data-about-heading
-                className="max-w-md font-display text-4xl font-medium leading-tight tracking-[-0.055em] sm:text-5xl"
-              >
-                Progress begins with a different way of seeing.
-              </h2>
-            </div>
+          <div>
+            <h2
+              className="max-w-5xl text-[clamp(2.8rem,6vw,6.5rem)] font-medium leading-[0.98] tracking-[-0.075em]"
+              data-about-intro-heading
+            >
+              I have always been drawn to the space between
+              <span className="font-serif italic font-normal text-[#9A7539]">
+                {" "}what is
+              </span>
+              {" "}and what could be.
+            </h2>
 
-            <div className="flex flex-col justify-end">
+            <div className="mt-12 grid gap-9 border-t border-black/10 pt-8 sm:grid-cols-2">
               <p
-                data-about-quote
-                className="font-editorial text-3xl italic leading-snug text-brand-ivory sm:text-4xl lg:text-5xl"
+                className="text-sm leading-8 text-black/55"
+                data-about-intro-copy
               >
-                “The future belongs to those who imagine it differently.”
+                That curiosity has shaped how I approach entrepreneurship,
+                leadership and strategy. I enjoy exploring difficult
+                questions, connecting ideas and looking for the opportunity
+                hidden inside a challenge.
               </p>
-              <p className="mt-8 max-w-2xl text-sm leading-8 text-white/55 sm:text-base">
-                The questions we ask influence the possibilities we recognise.
-                A willingness to think beyond established patterns can open
-                new conversations about business, leadership and what people
-                can achieve.
+
+              <p
+                className="text-sm leading-8 text-black/55"
+                data-about-intro-copy
+              >
+                I do not believe meaningful progress comes from simply doing
+                more. I believe it comes from understanding what matters,
+                making deliberate choices and having the courage to build
+                something better.
               </p>
+            </div>
+
+            <div
+              className="mt-14 flex flex-wrap gap-x-10 gap-y-4 border-t border-black/10 pt-7"
+              data-about-intro-values
+            >
+              <span className="text-[9px] font-semibold uppercase tracking-[0.22em] text-black/40">
+                Curiosity
+              </span>
+              <span className="text-[9px] font-semibold uppercase tracking-[0.22em] text-[#9A7539]">
+                Clarity
+              </span>
+              <span className="text-[9px] font-semibold uppercase tracking-[0.22em] text-black/40">
+                Intentional action
+              </span>
             </div>
           </div>
-        </Container>
-      </Section>
+        </div>
+      </section>
 
-      <Section className="bg-white py-24 sm:py-32">
-        <Container size="wide">
-          <div className="mb-14 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      {/* SIGNATURE TIMELINE */}
+
+            {/* SIGNATURE TIMELINE */}
+      <div id="my-story">
+        <AboutTimeline />
+      </div>
+
+      {/* PROFESSIONAL IDENTITY */}
+      <section className="relative overflow-hidden bg-[#F5F2EB] px-6 py-28 sm:px-10 sm:py-36 lg:px-16 lg:py-44">
+        <div className="mx-auto max-w-[1440px]">
+          <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
             <div>
-              <p className="mb-5 text-[10px] font-semibold tracking-[0.22em] text-brand-muted">
-                THE GUIDING PRINCIPLES
+              <p className="mb-7 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.35em] text-[#9A7539]">
+                <span className="h-px w-8 bg-[#9A7539]" />
+                What I bring to the table
               </p>
+
               <h2
+                className="max-w-2xl text-[clamp(3.2rem,7vw,7rem)] font-medium leading-[0.9] tracking-[-0.08em]"
                 data-about-heading
-                className="max-w-xl font-display text-4xl font-semibold tracking-[-0.06em] text-brand-ink sm:text-5xl"
               >
-                What shapes the work.
+                Different roles.
+                <br />
+                <span className="font-serif italic font-normal text-[#9A7539]">
+                  One direction.
+                </span>
               </h2>
             </div>
-            <p className="max-w-sm text-sm leading-7 text-brand-muted">
-              A few ideas that provide direction for the conversations,
-              perspectives and work explored across this platform.
+
+            <p
+              className="max-w-xl text-base leading-8 text-black/55 lg:justify-self-end"
+              data-about-reveal
+            >
+              My work sits at the intersection of ideas, people and execution.
+              Each discipline gives me a different way to help individuals
+              and organisations move from intention to meaningful progress.
             </p>
           </div>
 
-          <div className="grid border-t border-brand-ink/10 md:grid-cols-3">
-            {principles.map((item) => {
-              const Icon = item.icon;
-
-              return (
-                <article
-                  key={item.number}
-                  data-about-card
-                  className="border-b border-brand-ink/10 py-9 md:border-b-0 md:border-r md:px-7 md:first:pl-0 md:last:border-r-0 md:last:pr-0"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs tracking-widest text-brand-gold">
-                      {item.number}
-                    </span>
-                    <Icon
-                      size={22}
-                      strokeWidth={1.4}
-                      className="text-brand-muted"
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <h3 className="mt-12 font-display text-2xl font-semibold tracking-tight text-brand-ink">
-                    {item.title}
-                  </h3>
-                  <p className="mt-4 max-w-sm text-sm leading-7 text-brand-muted">
-                    {item.description}
-                  </p>
-                </article>
-              );
-            })}
-          </div>
-        </Container>
-      </Section>
-
-      <Section className="bg-brand-ivory py-24 sm:py-32">
-        <Container size="wide">
-          <div className="grid gap-14 lg:grid-cols-[.8fr_1.2fr] lg:gap-24">
-            <div>
-              <p className="mb-5 flex items-center gap-3 text-[10px] font-semibold tracking-[0.22em] text-brand-muted">
-                <Compass size={15} className="text-brand-gold" />
-                AREAS OF INTEREST
-              </p>
-              <h2
-                data-about-heading
-                className="max-w-md font-display text-4xl font-semibold leading-tight tracking-[-0.06em] text-brand-ink sm:text-5xl"
+          <div className="mt-20 border-t border-black/15">
+            {[
+              {
+                number: "01",
+                title: "Entrepreneurship",
+                text: "Turning observations into opportunities, and opportunities into things that create value.",
+              },
+              {
+                number: "02",
+                title: "Business strategy",
+                text: "Finding clarity in complexity, asking better questions and making decisions with direction.",
+              },
+              {
+                number: "03",
+                title: "Leadership",
+                text: "Understanding the people behind the work and creating the conditions for them to do their best.",
+              },
+              {
+                number: "04",
+                title: "Speaking",
+                text: "Starting conversations that challenge assumptions and give audiences a fresh perspective.",
+              },
+            ].map((item) => (
+              <article
+                key={item.number}
+                className="group relative grid gap-5 overflow-hidden border-b border-black/15 py-9 transition-colors duration-500 hover:bg-white/60 sm:grid-cols-[70px_0.8fr_1fr] sm:items-center sm:py-11 sm:px-4"
+                data-about-discipline
               >
-                Ideas worth exploring.
-              </h2>
-              <p className="mt-6 max-w-sm text-sm leading-7 text-brand-muted">
-                The themes that connect the conversations around opportunity,
-                progress and the future.
-              </p>
-            </div>
+                <span className="text-[10px] tracking-[0.2em] text-[#9A7539]">
+                  {item.number}
+                </span>
 
-            <div className="border-t border-brand-ink/15">
-              {focusAreas.map((item) => (
-                <article
-                  key={item.number}
-                  data-about-row
-                  className="grid gap-3 border-b border-brand-ink/15 py-7 sm:grid-cols-[3rem_1fr_1fr] sm:items-center sm:gap-6 sm:py-9"
+                <h3
+                  className="text-2xl font-medium tracking-[-0.05em] transition-transform duration-500 group-hover:translate-x-2 sm:text-3xl"
+                  data-about-discipline-title
                 >
-                  <span className="text-xs tracking-widest text-brand-gold">
-                    {item.number}
-                  </span>
-                  <h3 className="font-display text-2xl font-semibold tracking-tight text-brand-ink sm:text-3xl">
-                    {item.title}
-                  </h3>
-                  <p className="max-w-sm text-sm leading-7 text-brand-muted">
-                    {item.description}
-                  </p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </Container>
-      </Section>
+                  {item.title}
+                </h3>
 
-      <Section className="bg-brand-ink py-20 text-brand-white sm:py-28">
-        <Container size="wide">
-          <div className="flex flex-col justify-between gap-10 md:flex-row md:items-end">
-            <div className="max-w-3xl">
-              <p className="mb-5 text-[10px] font-semibold tracking-[0.22em] text-brand-gold">
-                CONTINUE THE CONVERSATION
-              </p>
-              <h2 className="font-display text-4xl font-semibold leading-tight tracking-[-0.06em] sm:text-6xl">
-                <span className="block overflow-hidden pb-[0.08em]">
-                  <span data-about-closing-line className="inline-block">
-                    Good ideas deserve
-                  </span>
-                </span>
-                <span className="block overflow-hidden pb-[0.08em]">
-                  <span data-about-closing-line className="inline-block font-editorial font-normal italic text-brand-gold">
-                    to go further.
-                  </span>
-                </span>
-              </h2>
-            </div>
+                <div className="flex items-center justify-between gap-5">
+                  <p className="max-w-lg text-sm leading-7 text-black/50">
+                    {item.text}
+                  </p>
+
+                  <ArrowUpRight
+                    size={18}
+                    aria-hidden="true"
+                    className="shrink-0 text-[#9A7539] opacity-0 -translate-x-2 translate-y-2 transition-all duration-500 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100"
+                  />
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* PERSONAL PHILOSOPHY */}
+      <section
+        data-about-philosophy
+        className="relative isolate min-h-[90svh] overflow-hidden bg-[#D6A84B] px-6 py-28 sm:px-10 sm:py-36 lg:flex lg:items-center lg:px-16 lg:py-40"
+      >
+        {/* Concentric orbital background */}
+        <div
+          data-about-orbit
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[135vw] max-w-[1100px] -translate-x-1/2 -translate-y-1/2 lg:left-[76%]"
+        >
+          <div
+            data-about-orbit-ring
+            className="absolute inset-0 rounded-full border border-[#111111]/20"
+          >
+            <span className="absolute left-[19%] top-[14%] size-2 rounded-full bg-[#111111]/70" />
+          </div>
+
+          <div
+            data-about-orbit-ring
+            className="absolute inset-[10%] rounded-full border border-[#111111]/15"
+          >
+            <span className="absolute right-[13%] top-[28%] size-1.5 rounded-full bg-[#111111]/60" />
+          </div>
+
+          <div
+            data-about-orbit-ring
+            className="absolute inset-[20%] rounded-full border border-[#111111]/15"
+          >
+            <span className="absolute bottom-[14%] left-[22%] size-1.5 rounded-full bg-[#111111]/55" />
+          </div>
+
+          <div
+            className="absolute inset-[34%] rounded-full border border-[#111111]/10"
+          />
+        </div>
+
+        <div className="relative z-10 mx-auto w-full max-w-[1440px]">
+          <p
+            className="mb-12 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.35em] text-black/55"
+            data-about-philosophy-kicker
+          >
+            <span className="h-px w-8 bg-black/50" />
+            A few things I believe
+          </p>
+
+          <h2
+            className="max-w-6xl text-[clamp(3rem,7.5vw,8rem)] font-medium leading-[0.95] tracking-[-0.08em]"
+            data-about-philosophy-heading
+          >
+            Progress starts when we become willing to question
+            <span className="font-serif italic font-normal">
+              {" "}familiar answers.
+            </span>
+          </h2>
+
+          <div className="mt-20 grid gap-10 border-t border-black/20 pt-9 sm:grid-cols-3">
+            {[
+              {
+                title: "Stay curious.",
+                text: "The moment we stop asking questions, we limit the possibilities we can see.",
+              },
+              {
+                title: "Think long term.",
+                text: "Meaningful work requires patience, perspective and decisions that outlive the moment.",
+              },
+              {
+                title: "Build with people.",
+                text: "Ideas may begin with one person, but lasting progress is rarely achieved alone.",
+              },
+            ].map((belief) => (
+              <div key={belief.title} data-about-belief>
+                <h3 className="text-2xl font-medium tracking-[-0.05em]">
+                  {belief.title}
+                </h3>
+                <p className="mt-5 max-w-sm text-sm leading-7 text-black/60">
+                  {belief.text}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CLOSING */}
+      <section className="relative isolate overflow-hidden bg-[#111111] px-6 py-32 text-[#F5F2EB] sm:px-10 sm:py-44 lg:px-16 lg:py-52">
+        <div
+          data-about-closing-orbit
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-[22rem] -top-[25rem] size-[65rem] rounded-full border border-[#D6A84B]/10"
+        >
+          <div className="absolute inset-[12%] rounded-full border border-[#D6A84B]/10" />
+          <div className="absolute inset-[24%] rounded-full border border-[#D6A84B]/10" />
+          <span className="absolute left-[25%] top-[14%] size-2 rounded-full bg-[#D6A84B]/45" />
+        </div>
+
+        <div className="relative mx-auto max-w-[1440px]">
+          <p className="mb-10 text-[10px] font-semibold uppercase tracking-[0.35em] text-[#D6A84B]">
+            The next chapter
+          </p>
+
+          <div className="overflow-hidden">
+            <h2
+              className="max-w-6xl text-[clamp(3.5rem,9vw,9.5rem)] font-medium leading-[0.85] tracking-[-0.085em]"
+              data-about-closing-line
+            >
+              Good ideas
+            </h2>
+          </div>
+
+          <div className="overflow-hidden">
+            <h2
+              className="mt-2 max-w-6xl font-serif text-[clamp(3.5rem,9vw,9.5rem)] italic leading-[0.9] tracking-[-0.08em] text-[#D6A84B]"
+              data-about-closing-line
+            >
+              deserve to go further.
+            </h2>
+          </div>
+
+          <div className="mt-16 flex flex-col gap-8 border-t border-white/15 pt-8 sm:flex-row sm:items-end sm:justify-between">
+            <p
+              className="max-w-md text-sm leading-8 text-white/50"
+              data-about-closing-copy
+            >
+              Whether you are planning an event, exploring a collaboration or
+              starting a conversation about what comes next, I would like to
+              hear from you.
+            </p>
+
             <Link
               to="/contact"
-              className="site-button inline-flex min-h-14 w-fit shrink-0 items-center gap-4 rounded-full px-7 text-sm font-semibold"
+              data-about-closing-action
+              className="group inline-flex w-fit items-center gap-5 border-b border-[#D6A84B] pb-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#D6A84B] transition-colors hover:text-white"
             >
-              Get in touch
-              <ArrowUpRight size={18} aria-hidden="true" />
+              Start a conversation
+              <ArrowUpRight
+                size={18}
+                className="transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"
+              />
             </Link>
           </div>
-        </Container>
-      </Section>
-    </div>
+        </div>
+      </section>
+
+          </main>
   );
 }

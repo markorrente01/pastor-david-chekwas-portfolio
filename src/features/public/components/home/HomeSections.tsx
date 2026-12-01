@@ -1,7 +1,5 @@
 import {
-  ArrowDownRight,
   ArrowUpRight,
-  Lightbulb,
   Mic2,
   Radio,
   Users,

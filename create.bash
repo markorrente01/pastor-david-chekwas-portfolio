@@ -1,217 +1,163 @@
-
 #!/usr/bin/env bash
-set -Eeuo pipefail
+set -euo pipefail
 
-echo "============================================"
-echo " DAVID CHEKWAS — FOOTER REFINEMENT"
-echo "============================================"
-
-ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
-  echo "ERROR: Run this script inside your project."
-  exit 1
-}
-cd "$ROOT"
-
-if [[ ! -f package.json || ! -d src ]]; then
-  echo "ERROR: Invalid project root."
+if [[ ! -f "package.json" || ! -f "src/features/public/hooks/useAboutPageAnimations.ts" ]]; then
+  echo "Error: Run this script from the David Chekwas project root."
   exit 1
 fi
 
-FOOTER_FILE="$(python - <<'PY'
+python3 <<'PY'
 from pathlib import Path
 
-matches = []
-
-for path in Path("src").rglob("PublicFooter.tsx"):
-    source = path.read_text(encoding="utf-8")
-    if "export function PublicFooter()" in source:
-        matches.append(path.as_posix())
-
-if len(matches) != 1:
-    raise SystemExit(
-        f"Expected one PublicFooter component, found {len(matches)}"
-    )
-
-print(matches[0])
-PY
-)"
-
-echo "Target: $FOOTER_FILE"
-
-python - "$FOOTER_FILE" <<'PY'
-from pathlib import Path
-import sys
-
-path = Path(sys.argv[1])
+path = Path("src/features/public/hooks/useAboutPageAnimations.ts")
 source = path.read_text(encoding="utf-8")
 
-# Remove the duplicated footer CTA section.
-opening_marker = (
-    '        <div className="relative border-b '
-    'border-white/15 pb-12 pt-20'
-)
-grid_marker = '        <div className="grid gap-12 py-12'
+replacements = [
+    (
+        "gsap.fromTo(\n            heroLines,",
+        "gsap.fromTo(\n            Array.from(heroLines),",
+        "Hero NodeList target",
+    ),
+    (
+        "gsap.fromTo(\n            closingLines,",
+        "gsap.fromTo(\n            Array.from(closingLines),",
+        "Closing NodeList target",
+    ),
+]
 
-opening_start = source.find(opening_marker)
-grid_start = source.find(grid_marker)
+for old, new, label in replacements:
+    count = source.count(old)
+    if count != 1:
+        raise SystemExit(f"Aborted: expected one {label}, found {count}.")
+    source = source.replace(old, new, 1)
 
-if opening_start == -1 or grid_start == -1:
-    raise SystemExit(
-        "Could not locate the footer CTA and content grid. "
-        "No file changes made."
-    )
+old_orbit = '''          if (orbit) {
+            // Reveal first, then continuously breathe between two scales.
+            const orbitSequence = gsap.timeline({
+              paused: true,
+            });
 
-if opening_start >= grid_start:
-    raise SystemExit("Unexpected footer section order. No file changes made.")
+            orbitSequence.fromTo(
+              orbit,
+              {
+                scale: 0.78,
+                rotation: -14,
+                autoAlpha: 0,
+              },
+              {
+                scale: 1,
+                rotation: 0,
+                autoAlpha: 1,
+                duration: 1.8,
+                ease: "power2.out",
+              },
+            );
 
-source = source[:opening_start] + source[grid_start:]
+            orbitSequence.to(orbit, {
+              scale: 1.035,
+              duration: 8,
+              repeat: -1,
+              yoyo: true,
+              ease: "sine.inOut",
+            });
 
-# Convert the footer to a two-column brand/navigation layout.
-old_grid = (
-    'className="grid gap-12 py-12 sm:py-16 '
-    'lg:grid-cols-[.8fr_1.2fr_.85fr] lg:gap-14"'
-)
-new_grid = (
-    'className="grid gap-12 py-12 sm:py-16 '
-    'lg:grid-cols-[.9fr_1.1fr] lg:gap-20"'
-)
+            ScrollTrigger.create({
+              trigger: philosophy,
+              start: "top 72%",
+              end: "bottom top",
+              onEnter: () => orbitSequence.play(),
+              onEnterBack: () => orbitSequence.play(),
+              onLeave: () => orbitSequence.pause(),
+              onLeaveBack: () => orbitSequence.pause(0),
+            });
+          }'''
 
-if source.count(old_grid) != 1:
-    raise SystemExit("Could not identify the footer grid. No file changes made.")
+new_orbit = '''          if (orbit) {
+            // Continuous breathing motion while the philosophy section is visible.
+            gsap.fromTo(
+              orbit,
+              {
+                scale: 0.965,
+                rotation: -2,
+                autoAlpha: 0.85,
+              },
+              {
+                scale: 1.035,
+                rotation: 2,
+                autoAlpha: 1,
+                duration: 8,
+                repeat: -1,
+                yoyo: true,
+                ease: "sine.inOut",
+                scrollTrigger: {
+                  trigger: philosophy,
+                  start: "top bottom",
+                  end: "bottom top",
+                  toggleActions: "play pause resume pause",
+                  invalidateOnRefresh: true,
+                },
+              },
+            );
+          }'''
 
-source = source.replace(old_grid, new_grid, 1)
+if source.count(old_orbit) != 1:
+    raise SystemExit("Aborted: the expected orbit animation block was not found exactly once.")
 
-# Place the animated globe beneath David's brand identity.
-brand_anchor = '''            <p className="mt-4 max-w-xs text-sm leading-6 text-white/45">
-              Think bigger. Lead differently. Build what matters.
-            </p>
-          </div>
+source = source.replace(old_orbit, new_orbit, 1)
 
-          <div>
-            <div className="mb-6 flex items-center justify-between">'''
+old_rings = '''          if (rings.length) {
+            const orbitMotion = gsap.to(rings, {
+              rotation: (index: number) =>
+                index % 2 === 0 ? 360 : -360,
+              duration: (index: number) => 55 + index * 12,
+              repeat: -1,
+              ease: "none",
+              paused: true,
+            });
 
-globe_markup = '''            <p className="mt-4 max-w-xs text-sm leading-6 text-white/45">
-              Think bigger. Lead differently. Build what matters.
-            </p>
+            ScrollTrigger.create({
+              trigger: philosophy,
+              start: "top 78%",
+              end: "bottom top",
+              onEnter: () => orbitMotion.play(),
+              onEnterBack: () => orbitMotion.play(),
+              onLeave: () => orbitMotion.pause(),
+              onLeaveBack: () => orbitMotion.pause(0),
+            });
+          }'''
 
-            <div
-              data-footer-reveal
-              className="mt-8 flex items-center gap-5"
-            >
-              <div
-                aria-hidden="true"
-                data-footer-orbit
-                className="footer-orbit pointer-events-none relative aspect-square w-32 shrink-0 sm:w-40"
-              >
-                <div className="footer-orbit__core" />
+new_rings = '''          if (rings.length) {
+            gsap.to(rings, {
+              rotation: (index: number) =>
+                index % 2 === 0 ? 360 : -360,
+              duration: (index: number) => 55 + index * 12,
+              repeat: -1,
+              ease: "none",
+              scrollTrigger: {
+                trigger: philosophy,
+                start: "top bottom",
+                end: "bottom top",
+                toggleActions: "play pause resume pause",
+              },
+            });
+          }'''
 
-                <div className="footer-orbit__track footer-orbit__track--outer">
-                  <span className="footer-orbit__particle footer-orbit__particle--outer" />
-                </div>
+if source.count(old_rings) != 1:
+    raise SystemExit("Aborted: the expected ring rotation block was not found exactly once.")
 
-                <div className="footer-orbit__track footer-orbit__track--middle">
-                  <span className="footer-orbit__particle footer-orbit__particle--middle" />
-                </div>
-
-                <div className="footer-orbit__track footer-orbit__track--inner">
-                  <span className="footer-orbit__particle footer-orbit__particle--inner" />
-                </div>
-              </div>
-
-              <div className="min-w-0">
-                <p className="text-[9px] font-medium tracking-[0.18em] text-brand-gold/80">
-                  BASED IN AFRICA
-                </p>
-
-                <p className="mt-2 font-display text-lg font-medium leading-tight text-white sm:text-xl">
-                  Speaking globally.
-                </p>
-
-                <p className="mt-2 max-w-[150px] text-xs leading-5 text-white/40">
-                  Ideas and conversations without borders.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <div className="mb-6 flex items-center justify-between">'''
-
-if source.count(brand_anchor) != 1:
-    raise SystemExit("Could not locate the brand area. No file changes made.")
-
-source = source.replace(brand_anchor, globe_markup, 1)
-
-# Remove the duplicated CONNECT column.
-connect_marker = '''          <div
-            data-footer-reveal
-            className="flex flex-col items-start border-t border-white/15 pt-6 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0"
-          >'''
-
-connect_start = source.find(connect_marker)
-
-grid_end_marker = '''        </div>
-
-        <div className="flex flex-col gap-4 border-t border-white/15 py-7'''
-
-grid_end = source.find(grid_end_marker, connect_start)
-
-if connect_start == -1 or grid_end == -1:
-    raise SystemExit("Could not locate the Connect column. No file changes made.")
-
-source = source[:connect_start] + source[grid_end:]
-
-# Validate the actual JSX globe element, not every selector reference.
-checks = {
-    "globe JSX element": source.count(
-        'className="footer-orbit pointer-events-none relative aspect-square'
-    ) == 1,
-    "outer orbit": "footer-orbit__track--outer" in source,
-    "middle orbit": "footer-orbit__track--middle" in source,
-    "inner orbit": "footer-orbit__track--inner" in source,
-    "Africa label": "BASED IN AFRICA" in source,
-    "global speaking message": "Speaking globally." in source,
-    "footer navigation": 'aria-label="Footer navigation"' in source,
-    "copyright": "All rights reserved." in source,
-    "old CTA removed": "THE NEXT CHAPTER STARTS HERE" not in source,
-    "old conversation button removed": "Start a conversation" not in source,
-    "old Connect column removed": "Have something meaningful in mind?" not in source,
-}
-
-failed = [name for name, passed in checks.items() if not passed]
-
-if failed:
-    raise SystemExit(
-        "Validation failed: " + ", ".join(failed) +
-        ". No file changes made."
-    )
+source = source.replace(old_rings, new_rings, 1)
 
 path.write_text(source, encoding="utf-8")
-print("Footer JSX updated successfully.")
-print("Removed duplicate footer CTA and Connect column.")
-print("Relocated the animated globe into the brand area.")
-print("Preserved navigation and copyright.")
+print("Updated About page animation hook successfully.")
 PY
 
-echo ""
-echo "============================================"
-echo " RUNNING ESLINT"
-echo "============================================"
+echo
+echo "Running ESLint..."
+npm run lint
 
-if node -e "process.exit(require('./package.json').scripts?.lint ? 0 : 1)"; then
-  npm run lint
-else
-  npx eslint src
-fi
-
-echo ""
-echo "============================================"
-echo " RUNNING PRODUCTION BUILD"
-echo "============================================"
-
+echo
+echo "Running production build..."
 npm run build
 
-echo ""
-echo "============================================"
-echo " FOOTER REFINEMENT COMPLETE"
-echo "============================================"
+echo
+echo "Patch completed successfully."
