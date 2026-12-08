@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Clock3, Sparkles } from "lucide-react";
+import { Fragment, useMemo, useRef, useState } from "react";
+import { ArrowDownRight, ArrowUpRight, Clock3 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Container } from "../../../shared/ui/container";
 import { Section } from "../../../shared/ui/section";
@@ -78,6 +78,21 @@ const categories = ["All", "Leadership", "Business", "Perspective"] as const;
 
 type Category = (typeof categories)[number];
 
+/** Splits text into words so the hook can light them up one by one as you scroll. */
+function ScrubWords({ text, className = "" }: { text: string; className?: string }) {
+  return (
+    <>
+      {text.split(" ").map((word, index) => (
+        <Fragment key={`${word}-${index}`}>
+          <span data-insight-word className={`inline-block ${className}`}>
+            {word}
+          </span>{" "}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 export function InsightsPage() {
   const pageRef = useRef<HTMLDivElement>(null);
   const [activeCategory, setActiveCategory] = useState<Category>("All");
@@ -93,8 +108,8 @@ export function InsightsPage() {
   useInsightsPageAnimations(pageRef, activeCategory);
 
   return (
-    <div ref={pageRef} className="overflow-hidden bg-brand-ivory text-brand-ink">
-      {/* EDITORIAL COVER */}
+    <div ref={pageRef} className="overflow-x-clip bg-brand-ivory text-brand-ink">
+      {/* COVER */}
       <Section className="relative bg-brand-ink pb-20 pt-36 text-white sm:pb-28 sm:pt-44">
         <Container size="wide">
           <div className="grid items-end gap-12 lg:grid-cols-[1.35fr_.65fr]">
@@ -106,16 +121,23 @@ export function InsightsPage() {
               </p>
 
               <h1 className="font-display text-[clamp(4rem,11vw,10rem)] font-semibold leading-[.82] tracking-[-0.085em]">
-                <span className="block overflow-hidden">
-                  <span data-insight-hero-line className="block">IDEAS THAT</span>
+                <span className="block overflow-hidden pb-[0.04em]">
+                  <span data-insight-hero-line className="block">
+                    IDEAS THAT
+                  </span>
                 </span>
-                <span className="block overflow-hidden">
-                  <span data-insight-hero-line className="block font-editorial font-normal italic text-brand-gold">
+                <span className="block overflow-hidden pb-[0.04em]">
+                  <span
+                    data-insight-hero-line
+                    className="block font-editorial font-normal italic text-brand-gold"
+                  >
                     refuse to
                   </span>
                 </span>
-                <span className="block overflow-hidden">
-                  <span data-insight-hero-line className="block">SIT STILL.</span>
+                <span className="block overflow-hidden pb-[0.04em]">
+                  <span data-insight-hero-line className="block">
+                    SIT STILL.
+                  </span>
                 </span>
               </h1>
             </div>
@@ -125,29 +147,25 @@ export function InsightsPage() {
                 Notes on leadership, business and the questions that move
                 meaningful work forward.
               </p>
-              <div className="mt-9 flex items-center gap-4 border-t border-white/15 pt-5 text-[9px] tracking-[0.2em] text-white/45">
-                <span>THINK</span>
-                <span className="size-1 rounded-full bg-brand-gold" />
-                <span>QUESTION</span>
-                <span className="size-1 rounded-full bg-brand-gold" />
-                <span>REIMAGINE</span>
-              </div>
+              <a
+                href="#featured-insight"
+                className="mt-9 flex w-full items-center justify-between border-t border-white/15 pt-5 text-[10px] font-semibold tracking-[0.2em] text-brand-gold transition-colors hover:text-white"
+              >
+                START READING
+                <ArrowDownRight size={18} />
+              </a>
             </div>
-          </div>
-
-          <div className="mt-20 flex items-center justify-between border-t border-white/15 pt-5 text-[9px] tracking-[0.2em] text-white/40">
-            <span>INDEPENDENT THOUGHTS · SAMPLE EDITORIAL CONTENT</span>
-            <span className="hidden sm:block">BASED IN AFRICA · THINKING GLOBALLY</span>
-            <ArrowDownRight size={18} className="text-brand-gold" />
           </div>
         </Container>
 
         <div
           aria-hidden="true"
+          data-insight-ring
           className="pointer-events-none absolute -right-32 top-28 size-[360px] rounded-full border border-brand-gold/10 sm:size-[520px]"
         />
         <div
           aria-hidden="true"
+          data-insight-ring
           className="pointer-events-none absolute -right-16 top-44 size-[230px] rounded-full border border-brand-gold/10 sm:size-[380px]"
         />
       </Section>
@@ -155,35 +173,27 @@ export function InsightsPage() {
       {/* FEATURED ESSAY */}
       <Section id="featured-insight" className="relative bg-brand-ivory py-24 sm:py-32">
         <Container size="wide">
-          <div className="mb-10 flex items-center justify-between">
-            <p className="flex items-center gap-3 text-[10px] font-semibold tracking-[0.24em] text-brand-muted">
-              <Sparkles size={15} className="text-brand-gold" />
-              THE EDITOR'S PICK
-            </p>
-            <span className="font-editorial text-xl italic text-brand-muted">No. 001</span>
-          </div>
+          <p className="mb-10 text-[10px] font-semibold tracking-[0.24em] text-brand-muted">
+            THE EDITOR'S PICK
+          </p>
 
           <article className="relative grid overflow-hidden bg-brand-ink text-white lg:min-h-[650px] lg:grid-cols-[1.15fr_.85fr]">
-            <div
-              data-insight-feature-image
-              className="group relative min-h-[360px] overflow-hidden bg-brand-charcoal lg:min-h-full"
+            <Link
+              to={`/insights/${featuredArticle.slug}`}
+              data-insight-feature-media
+              aria-label={featuredArticle.title}
+              className="group relative block min-h-[360px] overflow-hidden bg-brand-charcoal lg:min-h-full"
             >
-              <img
-                src={featuredArticle.image}
-                alt="A thoughtful modern workspace"
-                className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1400ms] group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-brand-ink/65 via-transparent to-brand-ink/10" />
-              <span className="absolute left-7 top-7 border border-white/40 px-3 py-2 text-[9px] tracking-[0.2em] text-white">
-                FEATURED ESSAY · DEMO
-              </span>
-              <span className="absolute bottom-7 left-7 font-editorial text-6xl italic text-white/70">
-                01
-              </span>
-              <div className="absolute bottom-8 right-8 flex size-14 items-center justify-center rounded-full border border-white/50 text-white transition-all duration-500 group-hover:rotate-45 group-hover:bg-brand-gold group-hover:text-brand-ink">
-                <ArrowUpRight size={22} />
+              <div className="absolute inset-0 transition-transform duration-[1400ms] group-hover:scale-105">
+                <img
+                  data-insight-feature-img
+                  src={featuredArticle.image}
+                  alt="A thoughtful modern workspace"
+                  className="h-full w-full object-cover"
+                />
               </div>
-            </div>
+              <div className="absolute inset-0 bg-gradient-to-t from-brand-ink/65 via-transparent to-brand-ink/10" />
+            </Link>
 
             <div
               data-insight-feature-copy
@@ -191,7 +201,7 @@ export function InsightsPage() {
             >
               <div>
                 <p className="mb-7 text-[10px] font-semibold tracking-[0.24em] text-brand-gold">
-                  {featuredArticle.category.toUpperCase()} / PERSPECTIVE
+                  {featuredArticle.category.toUpperCase()}
                 </p>
                 <h2 className="max-w-xl font-editorial text-5xl italic leading-[.98] sm:text-6xl lg:text-7xl">
                   {featuredArticle.title}
@@ -228,10 +238,11 @@ export function InsightsPage() {
           <div className="mb-14 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
             <div>
               <p className="mb-5 text-[10px] font-semibold tracking-[0.25em] text-brand-muted">
-                THE READING ROOM / 001—006
+                THE READING ROOM
               </p>
               <h2 className="font-display text-5xl font-semibold tracking-[-0.06em] sm:text-7xl">
-                Explore the <span className="font-editorial font-normal italic">ideas.</span>
+                Explore the{" "}
+                <span className="font-editorial font-normal italic">ideas.</span>
               </h2>
               <p className="mt-5 max-w-lg text-sm leading-7 text-brand-ink/60">
                 Different questions. Different perspectives. One intention:
@@ -239,7 +250,7 @@ export function InsightsPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-2" aria-label="Filter articles">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter articles">
               {categories.map((category) => (
                 <button
                   key={category}
@@ -258,15 +269,22 @@ export function InsightsPage() {
             </div>
           </div>
 
-          <div className="grid gap-x-6 gap-y-14 border-t border-brand-ink/20 pt-8 md:grid-cols-2 lg:grid-cols-3">
+          <div
+            data-insight-grid
+            aria-live="polite"
+            className="grid gap-x-6 gap-y-14 border-t border-brand-ink/20 pt-8 md:grid-cols-2 lg:grid-cols-3"
+          >
             {visibleArticles.map((article) => (
               <Link
                 key={article.slug}
                 to={`/insights/${article.slug}`}
                 data-insight-card
-                className="group relative flex flex-col"
+                className="group relative flex flex-col lg:[&:nth-child(3n+2)]:mt-14"
               >
-                <div className="relative mb-6 aspect-[4/3] overflow-hidden bg-brand-charcoal">
+                <div
+                  data-insight-card-media
+                  className="relative mb-6 aspect-[4/3] overflow-hidden bg-brand-charcoal"
+                >
                   <img
                     src={article.image}
                     alt=""
@@ -275,9 +293,6 @@ export function InsightsPage() {
                     className="h-full w-full object-cover transition-transform duration-[1000ms] ease-out group-hover:scale-110"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-brand-ink/55 to-transparent opacity-70 transition-opacity duration-500 group-hover:opacity-100" />
-                  <span className="absolute left-5 top-5 border border-white/50 bg-brand-ink/15 px-3 py-2 text-[8px] tracking-[0.18em] text-white backdrop-blur-sm">
-                    {article.category.toUpperCase()}
-                  </span>
                   <span className="absolute bottom-4 right-5 font-editorial text-5xl italic text-white/75">
                     {article.number}
                   </span>
@@ -306,39 +321,28 @@ export function InsightsPage() {
               </Link>
             ))}
           </div>
-
-          <p className="mt-12 border-t border-brand-ink/20 pt-5 text-[9px] tracking-[0.18em] text-brand-muted">
-            ILLUSTRATIVE ARTICLE TITLES AND EXCERPTS · DEMO CONTENT
-          </p>
         </Container>
       </Section>
 
       {/* THE MARGIN NOTE */}
       <Section className="relative overflow-hidden bg-brand-ivory py-28 sm:py-40">
         <Container size="narrow">
-          <div data-insight-margin-note className="relative text-center">
+          <div data-insight-note className="relative text-center">
             <span className="font-editorial text-7xl italic leading-none text-brand-gold/70">
               “
             </span>
-            <p className="font-editorial text-4xl italic leading-[1.12] sm:text-6xl">
-              The way we think shapes the things we build. Change the thinking,
-              and you change what becomes possible.
+            <p
+              data-insight-scrub
+              className="font-editorial text-4xl italic leading-[1.12] sm:text-6xl"
+            >
+              <ScrubWords text="The way we think shapes the things we build. Change the thinking, and you change what becomes possible." />
             </p>
             <div className="mx-auto mt-10 h-px w-16 bg-brand-gold" />
-            <p className="mt-5 text-[9px] font-semibold tracking-[0.22em] text-brand-muted">
-              A NOTE ON PERSPECTIVE · ILLUSTRATIVE COPY
-            </p>
           </div>
         </Container>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-20 top-1/2 hidden -translate-y-1/2 font-editorial text-[20rem] italic leading-none text-brand-ink/[0.025] lg:block"
-        >
-          THINK
-        </span>
       </Section>
 
-      {/* CLOSING THOUGHT */}
+      {/* CLOSING */}
       <Section className="relative overflow-hidden bg-brand-gold py-24 sm:py-32">
         <Container size="wide">
           <div className="grid items-end gap-10 lg:grid-cols-[1fr_auto]">
@@ -353,21 +357,18 @@ export function InsightsPage() {
               </h2>
             </div>
 
-            <Link
-              to="/contact"
-              data-insight-closing-link
-              className="group inline-flex min-h-14 w-fit items-center gap-5 rounded-full bg-brand-ink px-7 text-sm font-semibold text-white transition-colors hover:bg-brand-charcoal"
-            >
-              Start a conversation
-              <span className="flex size-8 items-center justify-center rounded-full bg-brand-gold text-brand-ink transition-transform duration-300 group-hover:rotate-45">
-                <ArrowUpRight size={17} />
-              </span>
-            </Link>
-          </div>
-
-          <div className="mt-16 flex items-center justify-between border-t border-brand-ink/20 pt-5 text-[9px] tracking-[0.18em] text-brand-ink/55">
-            <span>THINK BIGGER. LEAD DIFFERENTLY.</span>
-            <span>BUILD WHAT MATTERS.</span>
+            <div data-insight-closing className="-m-6 w-fit p-6">
+              <Link
+                to="/contact"
+                data-insight-magnet
+                className="group inline-flex min-h-14 w-fit items-center gap-5 rounded-full bg-brand-ink px-7 text-sm font-semibold text-white transition-colors hover:bg-brand-charcoal"
+              >
+                Start a conversation
+                <span className="flex size-8 items-center justify-center rounded-full bg-brand-gold text-brand-ink transition-transform duration-300 group-hover:rotate-45">
+                  <ArrowUpRight size={17} />
+                </span>
+              </Link>
+            </div>
           </div>
         </Container>
       </Section>
