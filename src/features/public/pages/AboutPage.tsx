@@ -432,7 +432,6 @@ export default function AboutPage() {
               starting a conversation about what comes next, I would like to
               hear from you.
             </p>
-
             <Link
               to="/contact"
               data-about-closing-action

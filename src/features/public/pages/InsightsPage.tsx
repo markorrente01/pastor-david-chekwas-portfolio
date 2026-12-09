@@ -358,16 +358,22 @@ export function InsightsPage() {
             </div>
 
             <div data-insight-closing className="-m-6 w-fit p-6">
-              <Link
-                to="/contact"
-                data-insight-magnet
-                className="group inline-flex min-h-14 w-fit items-center gap-5 rounded-full bg-brand-ink px-7 text-sm font-semibold text-white transition-colors hover:bg-brand-charcoal"
-              >
-                Start a conversation
-                <span className="flex size-8 items-center justify-center rounded-full bg-brand-gold text-brand-ink transition-transform duration-300 group-hover:rotate-45">
-                  <ArrowUpRight size={17} />
-                </span>
-              </Link>
+              <div data-insight-magnet className="w-fit">
+                <Link
+                  to="/contact"
+                  data-button-tone="dark"
+                  className="site-button !h-auto !min-h-[68px] !overflow-visible !py-5 inline-flex items-center gap-5 whitespace-nowrap rounded-full !px-10 text-base font-semibold leading-normal sm:!min-h-[76px] sm:!px-12 sm:text-lg"
+                >
+                  <span className="site-button__content relative inline-flex shrink-0 items-center gap-4 whitespace-nowrap leading-normal">
+                    Start a conversation
+                    <ArrowUpRight
+                      size={21}
+                      aria-hidden="true"
+                      data-button-arrow="up"
+                    />
+                  </span>
+                </Link>
+              </div>
             </div>
           </div>
         </Container>

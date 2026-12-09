@@ -516,15 +516,20 @@ export function EventsPage() {
                 engagements, let's start with a conversation.
               </p>
 
-              {/* The button drifts toward the cursor on desktop */}
               <div data-events-magnet className="-m-6 inline-block p-6">
                 <Link
                   to="/contact"
-                  className="site-button inline-flex items-center gap-4 border border-[#111111] bg-[#111111] px-6 py-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-white transition-all duration-300 hover:bg-transparent hover:text-[#111111]"
                   data-button-tone="dark"
+                  className="site-button !h-auto !min-h-[68px] !overflow-visible !py-5 inline-flex items-center gap-5 whitespace-nowrap rounded-full !px-10 text-base font-semibold leading-normal sm:!min-h-[76px] sm:!px-12 sm:text-lg"
                 >
-                  Discuss an appearance
-                  <ArrowUpRight size={16} />
+                  <span className="site-button__content relative inline-flex shrink-0 items-center gap-4 whitespace-nowrap leading-normal">
+                    Discuss an appearance
+                    <ArrowUpRight
+                      size={21}
+                      aria-hidden="true"
+                      data-button-arrow="up"
+                    />
+                  </span>
                 </Link>
               </div>
             </div>
