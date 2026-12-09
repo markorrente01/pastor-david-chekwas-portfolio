@@ -3,7 +3,7 @@ import { PublicLayout } from "./layouts/PublicLayout";
 import { NotFoundPage } from "../features/public/pages/NotFoundPage";
 import { HomePage } from "../features/public/pages/HomePage";
 import { SpeakingPage } from "../features/public/pages/SpeakingPage";
-import { AboutPage } from "../features/public/pages/AboutPage";
+// import { AboutPage } from "../features/public/pages/AboutPage";
 import { MediaPage } from "../features/public/pages/MediaPage";
 import { EventsPage } from "../features/public/pages/EventsPage";
 import { InsightsPage } from "../features/public/pages/InsightsPage";
@@ -11,6 +11,7 @@ import { InsightsArticlePage } from "../features/public/pages/InsightsArticlePag
 import { ResourcesPage } from "../features/public/pages/ResourcesPage";
 import { TestimonialsPage } from "../features/public/pages/TestimonialsPage";
 import { ContactPage } from "../features/public/pages/ContactPage";
+import AboutPage from "../features/public/pages/AboutPage";
 
 export const router = createBrowserRouter([
   {

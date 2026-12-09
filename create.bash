@@ -1,50 +1,60 @@
+
 #!/usr/bin/env bash
+set -Eeuo pipefail
 
-set -e
+echo ""
+echo "========================================"
+echo " DAVID CHEKWAS — BACKUP CLEANUP"
+echo "========================================"
 
-echo "Fixing homepage intro animation flash..."
+# Ensure execution from project root
+if [[ ! -f "package.json" || ! -d "src" || ! -d ".git" ]]; then
+  echo "ERROR: Run this script from the project root."
+  exit 1
+fi
 
-python - <<'PY'
-from pathlib import Path
+echo "Project root validated."
+echo ""
 
-path = Path("src/features/public/hooks/useHomeHeroAnimations.ts")
-
-if not path.exists():
-    raise SystemExit(f"ERROR: Could not find {path}")
-
-source = path.read_text(encoding="utf-8")
-
-if 'import { useEffect } from "react";' not in source:
-    raise SystemExit("ERROR: Expected React useEffect import was not found. No changes made.")
-
-source = source.replace(
-    'import { useEffect } from "react";',
-    'import { useLayoutEffect } from "react";',
-    1,
+# Find all .backups directories, excluding node_modules
+mapfile -d '' BACKUP_DIRS < <(
+  find . \
+    -type d \
+    -name ".backups" \
+    -not -path "./node_modules/*" \
+    -not -path "./.git/*" \
+    -prune \
+    -print0
 )
 
-if "  useEffect(() => {" not in source:
-    raise SystemExit("ERROR: Expected useEffect hook was not found. No changes made.")
+if [[ ${#BACKUP_DIRS[@]} -eq 0 ]]; then
+  echo "No .backups directories found."
+  exit 0
+fi
 
-source = source.replace(
-    "  useEffect(() => {",
-    "  useLayoutEffect(() => {",
-    1,
-)
+echo "The following backup directories will be deleted:"
+echo ""
 
-path.write_text(source, encoding="utf-8")
-
-print("Updated useHomeHeroAnimations.ts successfully.")
-print("GSAP will now establish its initial states before the browser paints.")
-PY
+for dir in "${BACKUP_DIRS[@]}"; do
+  du -sh "$dir"
+done
 
 echo ""
-echo "Running ESLint..."
-npm run lint
+read -r -p "Permanently delete all listed backup directories? (y/N): " CONFIRM
+
+if [[ ! "$CONFIRM" =~ ^[Yy]$ ]]; then
+  echo "Cleanup cancelled."
+  exit 0
+fi
 
 echo ""
-echo "Running production build..."
-npm run build
+
+for dir in "${BACKUP_DIRS[@]}"; do
+  rm -rf -- "$dir"
+  echo "Deleted: $dir"
+done
 
 echo ""
-echo "Homepage intro animation fix completed."
+echo "========================================"
+echo " BACKUP CLEANUP COMPLETED"
+echo "========================================"

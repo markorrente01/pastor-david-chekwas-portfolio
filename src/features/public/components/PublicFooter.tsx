@@ -69,9 +69,9 @@ export function PublicFooter() {
         {
           yPercent: 0,
           rotate: 0,
-          duration: 1.15,
-          stagger: 0.16,
-          ease: "power4.out",
+          duration: 1.3,
+          stagger: 0.18,
+          ease: "power3.out",
         },
         0,
       );
@@ -82,8 +82,8 @@ export function PublicFooter() {
           {
             scale: 1,
             autoAlpha: 1,
-            duration: 1.2,
-            ease: "power3.out",
+            duration: 1.45,
+            ease: "power2.out",
           },
           0.2,
         );
@@ -94,8 +94,8 @@ export function PublicFooter() {
         {
           y: 0,
           autoAlpha: 1,
-          duration: 0.75,
-          stagger: 0.075,
+          duration: 0.85,
+          stagger: 0.065,
           ease: "power3.out",
         },
         0.45,
@@ -111,86 +111,7 @@ export function PublicFooter() {
       className="relative isolate overflow-hidden bg-brand-ink text-brand-white"
     >
       <Container size="wide">
-        <div className="relative border-b border-white/15 pb-12 pt-20 sm:pb-16 sm:pt-28 lg:pb-20 lg:pt-32">
-          <div className="mb-12 flex flex-wrap items-center justify-between gap-4 sm:mb-16">
-            <p className="text-[10px] font-medium tracking-[0.24em] text-brand-gold sm:text-xs">
-              THE NEXT CHAPTER STARTS HERE
-            </p>
-
-            <p className="text-[10px] tracking-[0.16em] text-white/40 sm:text-xs">
-              BASED IN AFRICA · SPEAKING GLOBALLY
-            </p>
-          </div>
-
-          <div className="relative">
-            <div
-              aria-hidden="true"
-              data-footer-orbit
-              className="footer-orbit pointer-events-none absolute -right-4 top-1/2 hidden aspect-square w-52 -translate-y-1/2 lg:block xl:right-8 xl:w-64"
-            >
-              <div className="footer-orbit__core" />
-
-              <div className="footer-orbit__track footer-orbit__track--outer">
-                <span className="footer-orbit__particle footer-orbit__particle--outer" />
-              </div>
-
-              <div className="footer-orbit__track footer-orbit__track--middle">
-                <span className="footer-orbit__particle footer-orbit__particle--middle" />
-              </div>
-
-              <div className="footer-orbit__track footer-orbit__track--inner">
-                <span className="footer-orbit__particle footer-orbit__particle--inner" />
-              </div>
-            </div>
-
-            <h2
-              aria-label="Let's build what matters."
-              className="relative z-10 font-display text-[clamp(3.25rem,9.5vw,9rem)] font-semibold uppercase leading-[0.88] tracking-[-0.075em]"
-            >
-              <span className="block overflow-hidden pb-[0.08em]">
-                <span data-footer-line className="block">
-                  LET'S BUILD
-                </span>
-              </span>
-
-              <span className="block overflow-hidden pb-[0.08em]">
-                <span
-                  data-footer-line
-                  className="block font-editorial font-normal italic tracking-[-0.065em] text-brand-gold"
-                >
-                  WHAT MATTERS.
-                </span>
-              </span>
-            </h2>
-          </div>
-
-          <div className="mt-10 flex flex-col gap-8 sm:mt-14 sm:flex-row sm:items-end sm:justify-between">
-            <p
-              data-footer-reveal
-              className="max-w-md text-sm leading-7 text-white/55 sm:text-base"
-            >
-              Have a bold idea, a meaningful event, or a challenge worth
-              exploring? Let's start a conversation.
-            </p>
-
-            <Link
-              to="/contact"
-              data-button-tone="gold"
-              className="site-button group inline-flex min-h-12 w-fit items-center gap-3 rounded-full px-6 text-sm font-semibold"
-            >
-              <span className="site-button__content">
-                Start a conversation
-                <ArrowUpRight
-                  size={17}
-                  aria-hidden="true"
-                  data-button-arrow="up"
-                />
-              </span>
-            </Link>
-          </div>
-        </div>
-
-        <div className="grid gap-12 py-12 sm:py-16 lg:grid-cols-[1fr_1.2fr] lg:gap-20">
+        <div className="grid gap-12 py-12 sm:py-16 lg:grid-cols-[.9fr_1.1fr] lg:gap-20">
           <div data-footer-reveal>
             <p className="mb-5 text-[10px] font-medium tracking-[0.22em] text-white/40">
               THE THINKING CONTINUES
@@ -206,6 +127,45 @@ export function PublicFooter() {
             <p className="mt-4 max-w-xs text-sm leading-6 text-white/45">
               Think bigger. Lead differently. Build what matters.
             </p>
+
+            <div
+              data-footer-reveal
+              className="mt-8 flex items-center gap-5"
+            >
+              <div
+                aria-hidden="true"
+                data-footer-orbit
+                className="footer-orbit pointer-events-none relative aspect-square w-32 shrink-0 sm:w-40"
+              >
+                <div className="footer-orbit__core" />
+
+                <div className="footer-orbit__track footer-orbit__track--outer">
+                  <span className="footer-orbit__particle footer-orbit__particle--outer" />
+                </div>
+
+                <div className="footer-orbit__track footer-orbit__track--middle">
+                  <span className="footer-orbit__particle footer-orbit__particle--middle" />
+                </div>
+
+                <div className="footer-orbit__track footer-orbit__track--inner">
+                  <span className="footer-orbit__particle footer-orbit__particle--inner" />
+                </div>
+              </div>
+
+              <div className="min-w-0">
+                <p className="text-[9px] font-medium tracking-[0.18em] text-brand-gold/80">
+                  BASED IN AFRICA
+                </p>
+
+                <p className="mt-2 font-display text-lg font-medium leading-tight text-white sm:text-xl">
+                  Speaking globally.
+                </p>
+
+                <p className="mt-2 max-w-[150px] text-xs leading-5 text-white/40">
+                  Ideas and conversations without borders.
+                </p>
+              </div>
+            </div>
           </div>
 
           <div>
@@ -244,6 +204,7 @@ export function PublicFooter() {
               ))}
             </nav>
           </div>
+
         </div>
 
         <div className="flex flex-col gap-4 border-t border-white/15 py-7 text-[11px] text-white/40 sm:flex-row sm:items-center sm:justify-between">

@@ -1,16 +1,21 @@
-import { useRef } from "react";
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  Quote,
-  Sparkles,
-} from "lucide-react";
-import { Link } from "react-router-dom";
+import { Fragment, useRef } from "react";
+import { ArrowDownRight, ArrowUpRight, Quote } from "lucide-react";
 import { Container } from "../../../shared/ui/container";
 import { Section } from "../../../shared/ui/section";
 import { useTestimonialsPageAnimations } from "../hooks/useTestimonialsPageAnimations";
 
-const testimonials = [
+type Testimonial = {
+  number: string;
+  category: string;
+  quote: string;
+  name: string;
+  role: string;
+  organisation: string;
+  location: string;
+  tone: "dark" | "gold";
+};
+
+const testimonials: Testimonial[] = [
   {
     number: "01",
     category: "LEADERSHIP",
@@ -20,7 +25,7 @@ const testimonials = [
     role: "Chief Executive Officer",
     organisation: "Northstar Group",
     location: "Lagos, Nigeria",
-    tone: "light",
+    tone: "dark",
   },
   {
     number: "02",
@@ -42,30 +47,49 @@ const testimonials = [
     role: "Conference Director",
     organisation: "Future Forward Forum",
     location: "Nairobi, Kenya",
-    tone: "light",
+    tone: "dark",
   },
 ];
 
-const impactAreas = [
-  {
-    number: "01",
-    title: "New perspectives",
-    description:
-      "Creating space to question familiar thinking and see opportunities from a different angle.",
-  },
-  {
-    number: "02",
-    title: "Better conversations",
-    description:
-      "Moving beyond surface-level discussion towards ideas that challenge and connect people.",
-  },
-  {
-    number: "03",
-    title: "Meaningful action",
-    description:
-      "Turning fresh thinking into more intentional decisions, leadership and progress.",
-  },
-];
+const initials = (name: string) =>
+  name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+/** Each word sits in a mask so it can rise into view. */
+function QuoteWords({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(" ").map((word, index) => (
+        <Fragment key={`${word}-${index}`}>
+          <span className="-mb-[0.14em] inline-block overflow-hidden pb-[0.14em] align-bottom">
+            <span data-testimonial-word className="inline-block">
+              {word}
+            </span>
+          </span>{" "}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** Words that light up one by one as you scroll. */
+function ScrubWords({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(" ").map((word, index) => (
+        <Fragment key={`${word}-${index}`}>
+          <span data-testimonial-scrub-word className="inline-block">
+            {word}
+          </span>{" "}
+        </Fragment>
+      ))}
+    </>
+  );
+}
 
 export function TestimonialsPage() {
   const pageRef = useRef<HTMLDivElement>(null);
@@ -73,62 +97,56 @@ export function TestimonialsPage() {
   useTestimonialsPageAnimations(pageRef);
 
   return (
-    <div ref={pageRef}>
-      {/* Cinematic introduction */}
-      <Section className="relative isolate overflow-hidden bg-brand-ink pb-24 pt-32 text-white sm:pb-32 sm:pt-40">
+    <div ref={pageRef} className="overflow-x-clip">
+      {/* Introduction */}
+      <Section
+        data-testimonial-hero
+        className="relative isolate overflow-hidden bg-brand-ink pt-32 text-white sm:pt-40"
+      >
         <div
           aria-hidden="true"
+          data-testimonial-orbit
           className="pointer-events-none absolute -right-40 top-10 size-[580px] rounded-full border border-brand-gold/10"
-          data-testimonial-orbit
-        />
+        >
+          <span className="absolute left-1/2 top-0 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-gold" />
+        </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-16 top-32 size-[340px] rounded-full border border-brand-gold/15"
           data-testimonial-orbit
-        />
+          className="pointer-events-none absolute -right-16 top-32 size-[340px] rounded-full border border-brand-gold/15"
+        >
+          <span className="absolute left-1/2 top-0 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-gold/70" />
+        </div>
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_75%_45%,rgba(214,168,75,0.12),transparent_34%)]" />
 
         <Container size="wide">
-          <div className="relative">
-            <div className="mb-16 flex flex-wrap items-center justify-between gap-5">
-              <p className="flex items-center gap-3 text-[10px] font-semibold tracking-[0.24em] text-brand-gold sm:text-xs">
-                <span className="h-px w-9 bg-brand-gold" />
-                VOICES · PERSPECTIVES · IMPACT
-              </p>
-              <span className="border border-white/15 px-3 py-2 text-[9px] tracking-[0.16em] text-white/45">
-                FICTIONAL DEMONSTRATION CONTENT
-              </span>
-            </div>
+          <div data-testimonial-hero-content className="relative">
+            <p className="mb-16 flex items-center gap-3 text-[10px] font-semibold tracking-[0.24em] text-brand-gold sm:text-xs">
+              <span className="h-px w-9 bg-brand-gold" />
+              CLIENT VOICES
+            </p>
 
             <div className="grid items-end gap-12 lg:grid-cols-[1.35fr_.65fr]">
-              <div>
-                <h1 className="font-display text-[clamp(4rem,11vw,10.5rem)] font-semibold leading-[0.83] tracking-[-0.09em]">
-                  <span className="block overflow-hidden pb-[0.08em]">
-                    <span
-                      data-testimonial-hero-line
-                      className="inline-block"
-                    >
-                      The impact
-                    </span>
+              <h1 className="font-display text-[clamp(3.6rem,11vw,10.5rem)] font-semibold leading-[0.83] tracking-[-0.09em]">
+                <span className="block overflow-hidden pb-[0.08em]">
+                  <span data-testimonial-hero-line className="inline-block">
+                    The impact
                   </span>
-                  <span className="block overflow-hidden pb-[0.08em]">
-                    <span
-                      data-testimonial-hero-line
-                      className="inline-block font-editorial font-normal italic tracking-[-0.055em] text-brand-gold"
-                    >
-                      of a new
-                    </span>
+                </span>
+                <span className="block overflow-hidden pb-[0.08em]">
+                  <span
+                    data-testimonial-hero-line
+                    className="inline-block font-editorial font-normal italic tracking-[-0.055em] text-brand-gold"
+                  >
+                    of a new
                   </span>
-                  <span className="block overflow-hidden pb-[0.08em]">
-                    <span
-                      data-testimonial-hero-line
-                      className="inline-block"
-                    >
-                      perspective.
-                    </span>
+                </span>
+                <span className="block overflow-hidden pb-[0.08em]">
+                  <span data-testimonial-hero-line className="inline-block">
+                    perspective.
                   </span>
-                </h1>
-              </div>
+                </span>
+              </h1>
 
               <div className="max-w-sm pb-2 lg:justify-self-end">
                 <p
@@ -141,6 +159,7 @@ export function TestimonialsPage() {
                 </p>
 
                 <a
+                  data-testimonial-intro
                   href="#voices"
                   className="mt-10 inline-flex items-center gap-4 border-b border-brand-gold/50 pb-4 text-[10px] font-semibold tracking-[0.2em] text-brand-gold transition-colors hover:text-white"
                 >
@@ -149,276 +168,201 @@ export function TestimonialsPage() {
                 </a>
               </div>
             </div>
-
-            <div className="mt-24 flex items-center justify-between border-t border-white/15 pt-6 sm:mt-32">
-              <span className="text-[9px] tracking-[0.18em] text-white/40">
-                A COLLECTION OF PERSPECTIVES
-              </span>
-              <span className="font-editorial text-2xl italic text-brand-gold">
-                01 — 03
-              </span>
-            </div>
-          </div>
-        </Container>
-      </Section>
-
-      {/* Signature pinned horizontal testimonial experience */}
-      <Section
-        id="voices"
-        className="relative overflow-hidden bg-brand-ivory py-20 sm:py-28"
-      >
-        <Container size="wide">
-          <div className="mb-12 flex flex-col justify-between gap-7 md:flex-row md:items-end">
-            <div>
-              <p className="mb-5 flex items-center gap-3 text-[10px] font-semibold tracking-[0.22em] text-brand-muted">
-                <span className="h-px w-8 bg-brand-gold" />
-                THE VOICES
-              </p>
-              <h2 className="max-w-2xl font-display text-4xl font-semibold leading-[1.02] tracking-[-0.07em] text-brand-ink sm:text-6xl">
-                Not just what was said.
-                <span className="block font-editorial font-normal italic text-brand-gold">
-                  What stayed with them.
-                </span>
-              </h2>
-            </div>
-
-            <p className="max-w-xs text-sm leading-7 text-brand-muted">
-              Three perspectives. Three different rooms. One shared belief in
-              the value of thinking differently.
-            </p>
           </div>
         </Container>
 
-        <div
-          data-testimonial-pin
-          className="relative overflow-hidden"
-        >
-          <div
-            data-testimonial-track
-            className="flex w-full"
-          >
-            {testimonials.map((item) => (
-              <article
-                key={item.number}
-                data-testimonial-panel
-                className={`relative flex min-h-[590px] w-full shrink-0 flex-col justify-between overflow-hidden px-6 py-10 sm:min-h-[650px] sm:px-12 sm:py-14 lg:min-h-[690px] lg:px-20 ${
-                  item.tone === "gold"
-                    ? "bg-brand-gold text-brand-ink"
-                    : "bg-brand-charcoal text-white"
-                }`}
+        {/* Organisations: drifts slowly, speeds up as you scroll */}
+        <div className="relative mt-24 overflow-hidden border-t border-white/15 py-6 sm:mt-32 sm:py-8">
+          <div data-testimonial-marquee className="flex w-max">
+            {[0, 1, 2, 3].map((copy) => (
+              <div
+                key={copy}
+                aria-hidden={copy > 0}
+                className="flex shrink-0 items-center"
               >
-                <div
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute -right-28 -top-28 size-[420px] rounded-full border ${
-                    item.tone === "gold"
-                      ? "border-brand-ink/10"
-                      : "border-white/10"
-                  }`}
-                />
-                <div
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute -right-10 -top-10 size-[250px] rounded-full border ${
-                    item.tone === "gold"
-                      ? "border-brand-ink/10"
-                      : "border-white/10"
-                  }`}
-                />
-
-                <div className="relative flex items-center justify-between gap-5">
+                {testimonials.map((item) => (
                   <span
-                    className={`text-[9px] font-semibold tracking-[0.2em] ${
-                      item.tone === "gold"
-                        ? "text-brand-ink/65"
-                        : "text-brand-gold"
-                    }`}
+                    key={`${copy}-${item.organisation}`}
+                    className="flex items-center gap-6 pr-6 sm:gap-10 sm:pr-10"
                   >
-                    {item.category}
+                    <span className="font-display text-[clamp(1.5rem,3.4vw,2.8rem)] font-medium tracking-[-0.04em] text-white/70">
+                      {item.organisation}
+                    </span>
+                    <span className="text-[9px] tracking-[0.2em] text-white/35">
+                      {item.location.toUpperCase()}
+                    </span>
+                    <span className="size-1.5 rounded-full bg-brand-gold" />
                   </span>
-                  <span
-                    className={`font-editorial text-2xl italic ${
-                      item.tone === "gold"
-                        ? "text-brand-ink/45"
-                        : "text-white/35"
-                    }`}
-                  >
-                    {item.number} / 03
-                  </span>
-                </div>
-
-                <div className="relative mx-auto w-full max-w-[1120px] py-12">
-                  <Quote
-                    data-testimonial-quote-icon
-                    size={54}
-                    strokeWidth={1}
-                    className={`mb-8 ${
-                      item.tone === "gold"
-                        ? "text-brand-ink/45"
-                        : "text-brand-gold"
-                    }`}
-                    aria-hidden="true"
-                  />
-
-                  <blockquote
-                    data-testimonial-quote
-                    className="font-display text-[clamp(2rem,5.5vw,5.7rem)] font-medium leading-[1.04] tracking-[-0.065em]"
-                  >
-                    “{item.quote}”
-                  </blockquote>
-                </div>
-
-                <div
-                  data-testimonial-attribution
-                  className={`relative flex flex-col justify-between gap-7 border-t pt-7 sm:flex-row sm:items-end ${
-                    item.tone === "gold"
-                      ? "border-brand-ink/20"
-                      : "border-white/20"
-                  }`}
-                >
-                  <div>
-                    <p
-                      className={`font-display text-xl font-semibold tracking-[-0.04em] sm:text-2xl ${
-                        item.tone === "gold"
-                          ? "text-brand-ink"
-                          : "text-white"
-                      }`}
-                    >
-                      {item.name}
-                    </p>
-                    <p
-                      className={`mt-2 text-xs ${
-                        item.tone === "gold"
-                          ? "text-brand-ink/65"
-                          : "text-white/55"
-                      }`}
-                    >
-                      {item.role} · {item.organisation}
-                    </p>
-                  </div>
-
-                  <div
-                    className={`flex items-center gap-3 text-[9px] font-semibold tracking-[0.16em] ${
-                      item.tone === "gold"
-                        ? "text-brand-ink/55"
-                        : "text-white/45"
-                    }`}
-                  >
-                    <span className="h-px w-7 bg-current" />
-                    {item.location.toUpperCase()}
-                  </div>
-                </div>
-
-                <span className="absolute bottom-28 right-8 font-editorial text-[clamp(8rem,18vw,17rem)] italic leading-none opacity-[0.045] sm:bottom-24 sm:right-16">
-                  {item.number}
-                </span>
-              </article>
+                ))}
+              </div>
             ))}
           </div>
         </div>
-
-        <Container size="wide">
-          <div className="mt-8 flex items-center justify-between gap-6">
-            <span className="text-[9px] font-semibold tracking-[0.18em] text-brand-muted">
-              SCROLL TO MOVE THROUGH THE STORIES
-            </span>
-            <div className="flex flex-1 items-center gap-3 sm:max-w-xs">
-              <div className="h-px flex-1 overflow-hidden bg-brand-ink/15">
-                <div
-                  data-testimonial-progress
-                  className="h-full origin-left scale-x-0 bg-brand-gold"
-                />
-              </div>
-              <span
-                data-testimonial-counter
-                className="min-w-10 text-right font-editorial text-xl italic text-brand-ink"
-              >
-                01 / 03
-              </span>
-            </div>
-          </div>
-        </Container>
       </Section>
 
-      {/* Impact statement */}
+      {/* Pinned horizontal testimonials */}
+      <Section id="voices" className="relative overflow-hidden bg-brand-ivory">
+        <div
+          data-testimonial-pin
+          className="relative flex flex-col overflow-hidden motion-reduce:overflow-visible"
+        >
+          <div className="overflow-hidden motion-reduce:overflow-visible">
+            <div
+              data-testimonial-track
+              className="flex w-full motion-reduce:flex-col"
+            >
+              {testimonials.map((item) => {
+                const gold = item.tone === "gold";
+
+                return (
+                  <article
+                    key={item.number}
+                    data-testimonial-panel
+                    className={`relative flex min-h-[max(560px,calc(100svh_-_56px))] w-full shrink-0 flex-col justify-between overflow-hidden px-6 py-10 sm:px-12 sm:py-14 lg:px-20 motion-reduce:min-h-0 ${
+                      gold
+                        ? "bg-brand-gold text-brand-ink"
+                        : "bg-brand-charcoal text-white"
+                    }`}
+                  >
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute -right-28 -top-28 size-[420px] rounded-full border ${
+                        gold ? "border-brand-ink/10" : "border-white/10"
+                      }`}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute -right-10 -top-10 size-[250px] rounded-full border ${
+                        gold ? "border-brand-ink/10" : "border-white/10"
+                      }`}
+                    />
+
+                    <span
+                      data-testimonial-deco
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-24 right-8 font-editorial text-[clamp(8rem,18vw,17rem)] italic leading-none opacity-[0.05] sm:right-16"
+                    >
+                      {item.number}
+                    </span>
+
+                    <div className="relative flex items-center justify-between gap-5">
+                      <span
+                        className={`text-[9px] font-semibold tracking-[0.2em] ${
+                          gold ? "text-brand-ink/65" : "text-brand-gold"
+                        }`}
+                      >
+                        {item.category}
+                      </span>
+                      <span
+                        className={`font-editorial text-2xl italic ${
+                          gold ? "text-brand-ink/45" : "text-white/35"
+                        }`}
+                      >
+                        {item.number} / {String(testimonials.length).padStart(2, "0")}
+                      </span>
+                    </div>
+
+                    <div className="relative mx-auto w-full max-w-[1120px] py-12">
+                      <Quote
+                        data-testimonial-quote-icon
+                        size={54}
+                        strokeWidth={1}
+                        className={`mb-8 ${
+                          gold ? "text-brand-ink/45" : "text-brand-gold"
+                        }`}
+                        aria-hidden="true"
+                      />
+
+                      <blockquote className="font-display text-[clamp(1.9rem,5.2vw,5.4rem)] font-medium leading-[1.06] tracking-[-0.065em]">
+                        <QuoteWords text={`“${item.quote}”`} />
+                      </blockquote>
+                    </div>
+
+                    <div
+                      data-testimonial-attribution
+                      className={`relative flex flex-col justify-between gap-7 border-t pt-7 sm:flex-row sm:items-center ${
+                        gold ? "border-brand-ink/20" : "border-white/20"
+                      }`}
+                    >
+                      <div className="flex items-center gap-5">
+                        <span
+                          aria-hidden="true"
+                          className={`flex size-14 shrink-0 items-center justify-center rounded-full border font-editorial text-xl italic ${
+                            gold
+                              ? "border-brand-ink/30 text-brand-ink"
+                              : "border-brand-gold/50 text-brand-gold"
+                          }`}
+                        >
+                          {initials(item.name)}
+                        </span>
+                        <div>
+                          <p className="font-display text-xl font-semibold tracking-[-0.04em] sm:text-2xl">
+                            {item.name}
+                          </p>
+                          <p
+                            className={`mt-2 text-xs ${
+                              gold ? "text-brand-ink/65" : "text-white/55"
+                            }`}
+                          >
+                            {item.role} · {item.organisation}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div
+                        className={`flex items-center gap-3 text-[9px] font-semibold tracking-[0.16em] ${
+                          gold ? "text-brand-ink/55" : "text-white/45"
+                        }`}
+                      >
+                        <span className="h-px w-7 bg-current" />
+                        {item.location.toUpperCase()}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Counter, progress and the current organisation */}
+          <div className="relative z-20 flex h-14 items-center gap-6 bg-brand-ink px-6 text-white sm:px-12 lg:px-20 motion-reduce:hidden">
+            <span
+              data-testimonial-counter
+              className="font-editorial text-lg italic tabular-nums text-brand-gold"
+            >
+              01 / {String(testimonials.length).padStart(2, "0")}
+            </span>
+            <div className="relative h-px flex-1 bg-white/15">
+              <div
+                data-testimonial-progress
+                className="absolute inset-0 origin-left scale-x-0 bg-brand-gold"
+              />
+            </div>
+            <span
+              data-testimonial-current
+              className="hidden w-52 text-right text-[9px] font-semibold tracking-[0.2em] text-white/50 sm:block"
+            >
+              {testimonials[0].organisation.toUpperCase()}
+            </span>
+          </div>
+        </div>
+      </Section>
+
+      {/* Statement */}
       <Section className="relative overflow-hidden bg-brand-ink py-28 text-white sm:py-40">
         <div className="pointer-events-none absolute left-1/2 top-1/2 size-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.045]" />
         <div className="pointer-events-none absolute left-1/2 top-1/2 size-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand-gold/10" />
 
         <Container size="wide">
-          <div className="relative mx-auto max-w-6xl text-center">
-            <p className="mb-12 flex items-center justify-center gap-3 text-[10px] font-semibold tracking-[0.22em] text-brand-gold">
-              <Sparkles size={14} aria-hidden="true" />
-              THE THOUGHT BEHIND THE WORK
-            </p>
-
-            <h2
-              data-testimonial-statement
-              className="font-display text-[clamp(2.7rem,8vw,8rem)] font-semibold leading-[0.98] tracking-[-0.075em]"
-            >
-              The best conversations don't end when the room empties.
-              <span className="block font-editorial font-normal italic text-brand-gold">
-                They change what happens next.
-              </span>
-            </h2>
-
-            <div className="mx-auto mt-14 h-px w-20 bg-brand-gold/60" />
-            <p className="mx-auto mt-7 max-w-lg text-sm leading-8 text-white/45">
-              A different perspective can be the beginning of a different
-              decision. And a different decision can change everything.
-            </p>
-          </div>
-        </Container>
-      </Section>
-
-      {/* Three dimensions of impact */}
-      <Section className="bg-white py-24 sm:py-32">
-        <Container size="wide">
-          <div className="grid gap-14 lg:grid-cols-[.8fr_1.2fr] lg:gap-24">
-            <div>
-              <p className="mb-6 flex items-center gap-3 text-[10px] font-semibold tracking-[0.22em] text-brand-muted">
-                <span className="h-px w-8 bg-brand-gold" />
-                BEYOND THE MOMENT
-              </p>
-              <h2
-                data-testimonial-heading
-                className="font-display text-4xl font-semibold leading-[1.05] tracking-[-0.065em] text-brand-ink sm:text-6xl"
-              >
-                What a new perspective can set in motion.
-              </h2>
-              <p className="mt-7 max-w-sm text-sm leading-8 text-brand-muted">
-                The value of a conversation is often measured by what people
-                carry into the decisions that follow.
-              </p>
-            </div>
-
-            <div className="border-t border-brand-ink/15">
-              {impactAreas.map((item) => (
-                <article
-                  key={item.number}
-                  data-testimonial-impact
-                  className="group grid gap-5 border-b border-brand-ink/15 py-8 sm:grid-cols-[70px_1fr_auto] sm:items-start sm:py-10"
-                >
-                  <span className="pt-2 font-editorial text-xl italic text-brand-gold">
-                    {item.number}
-                  </span>
-
-                  <div>
-                    <h3 className="font-display text-2xl font-semibold tracking-[-0.05em] text-brand-ink transition-transform duration-500 group-hover:translate-x-2 sm:text-3xl">
-                      {item.title}
-                    </h3>
-                    <p className="mt-3 max-w-lg text-sm leading-7 text-brand-muted">
-                      {item.description}
-                    </p>
-                  </div>
-
-                  <ArrowUpRight
-                    size={20}
-                    className="text-brand-gold transition-transform duration-500 group-hover:-translate-y-1 group-hover:translate-x-1"
-                    aria-hidden="true"
-                  />
-                </article>
-              ))}
-            </div>
-          </div>
+          <h2
+            data-testimonial-statement
+            className="relative mx-auto max-w-6xl text-center font-display text-[clamp(2.5rem,7.5vw,7.5rem)] font-semibold leading-[0.98] tracking-[-0.075em]"
+          >
+            <ScrubWords text="The best conversations don't end when the room empties." />
+            <span className="block font-editorial font-normal italic text-brand-gold">
+              <ScrubWords text="They change what happens next." />
+            </span>
+          </h2>
         </Container>
       </Section>
 
@@ -426,13 +370,13 @@ export function TestimonialsPage() {
       <Section className="relative isolate overflow-hidden bg-brand-gold py-24 sm:py-36">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-40 top-1/2 size-[540px] -translate-y-1/2 rounded-full border border-brand-ink/15"
           data-testimonial-cta-ring
+          className="pointer-events-none absolute -right-40 top-1/2 size-[540px] -translate-y-1/2 rounded-full border border-brand-ink/15"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-16 top-1/2 size-[300px] -translate-y-1/2 rounded-full border border-brand-ink/15"
           data-testimonial-cta-ring
+          className="pointer-events-none absolute -right-16 top-1/2 size-[300px] -translate-y-1/2 rounded-full border border-brand-ink/15"
         />
 
         <Container size="wide">
@@ -441,24 +385,41 @@ export function TestimonialsPage() {
               <p className="mb-7 text-[10px] font-semibold tracking-[0.22em] text-brand-ink/65">
                 YOUR NEXT CONVERSATION
               </p>
-              <h2
-                data-testimonial-cta-heading
-                className="font-display text-[clamp(3.2rem,8vw,8rem)] font-semibold leading-[0.9] tracking-[-0.08em] text-brand-ink"
-              >
-                Let's create
-                <span className="block font-editorial font-normal italic">
-                  a moment that moves people.
+              <h2 className="font-display text-[clamp(3rem,8vw,8rem)] font-semibold leading-[0.9] tracking-[-0.08em] text-brand-ink">
+                <span className="block overflow-hidden pb-[0.08em]">
+                  <span data-testimonial-cta-line className="block">
+                    Let's create
+                  </span>
+                </span>
+                <span className="block overflow-hidden pb-[0.08em]">
+                  <span
+                    data-testimonial-cta-line
+                    className="block font-editorial font-normal italic"
+                  >
+                    a moment that moves people.
+                  </span>
                 </span>
               </h2>
             </div>
 
-            <Link
-              to="/contact"
-              className="site-button inline-flex min-h-14 w-fit shrink-0 items-center gap-4 rounded-full px-7 text-sm font-semibold"
-            >
-              Start a conversation
-              <ArrowUpRight size={18} aria-hidden="true" />
-            </Link>
+            <div data-testimonial-magnet-zone className="-m-6 w-fit p-6">
+              <div data-testimonial-magnet className="w-fit">
+                <a
+                  href="/contact"
+                  data-button-tone="dark"
+                  className="site-button !h-auto !min-h-[68px] !overflow-visible !py-5 inline-flex items-center gap-5 whitespace-nowrap rounded-full !px-10 text-base font-semibold leading-normal sm:!min-h-[76px] sm:!px-12 sm:text-lg"
+                >
+                  <span className="site-button__content relative inline-flex shrink-0 items-center gap-4 whitespace-nowrap leading-normal">
+                    Start a conversation
+                    <ArrowUpRight
+                      size={21}
+                      aria-hidden="true"
+                      data-button-arrow="up"
+                    />
+                  </span>
+                </a>
+              </div>
+            </div>
           </div>
         </Container>
       </Section>
