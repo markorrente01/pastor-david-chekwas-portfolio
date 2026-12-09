@@ -1,22 +1,17 @@
-import { useEffect, useRef, useState } from "react";
 import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  Compass,
-  Layers3,
-  Lightbulb,
-  X,
-} from "lucide-react";
+  Fragment,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Lightbulb, X } from "lucide-react";
 import { Link } from "react-router-dom";
+import gsap from "gsap";
 import { useResourcesPageAnimations } from "../hooks/useResourcesPageAnimations";
 
-type ResourceCategory =
-  | "All"
-  | "Leadership"
-  | "Business"
-  | "Perspective";
+type ResourceCategory = "All" | "Leadership" | "Business" | "Perspective";
 
 type Resource = {
   id: string;
@@ -28,15 +23,9 @@ type Resource = {
   description: string;
   premise: string;
   takeaways: string[];
-  accent: string;
 };
 
-const categories: ResourceCategory[] = [
-  "All",
-  "Leadership",
-  "Business",
-  "Perspective",
-];
+const categories: ResourceCategory[] = ["All", "Leadership", "Business", "Perspective"];
 
 const resources: Resource[] = [
   {
@@ -55,7 +44,6 @@ const resources: Resource[] = [
       "Make room for questions that create productive tension.",
       "Build a culture where curiosity is part of the work.",
     ],
-    accent: "from-[#D6A84B]/25 via-[#D6A84B]/5 to-transparent",
   },
   {
     id: "02",
@@ -73,7 +61,6 @@ const resources: Resource[] = [
       "Look for overlooked customer problems.",
       "Separate familiar activity from meaningful progress.",
     ],
-    accent: "from-[#9A8B70]/25 via-[#9A8B70]/5 to-transparent",
   },
   {
     id: "03",
@@ -91,7 +78,6 @@ const resources: Resource[] = [
       "Understand the difference between scale and progress.",
       "Build systems that support long-term value.",
     ],
-    accent: "from-[#6F8580]/25 via-[#6F8580]/5 to-transparent",
   },
   {
     id: "04",
@@ -109,7 +95,6 @@ const resources: Resource[] = [
       "Explore the opposite of your default response.",
       "Turn uncomfortable questions into useful conversations.",
     ],
-    accent: "from-[#A48A70]/25 via-[#A48A70]/5 to-transparent",
   },
   {
     id: "05",
@@ -127,7 +112,6 @@ const resources: Resource[] = [
       "Invite perspectives that challenge the room.",
       "Make decisions with clear ownership and intent.",
     ],
-    accent: "from-[#8C806B]/25 via-[#8C806B]/5 to-transparent",
   },
   {
     id: "06",
@@ -145,7 +129,6 @@ const resources: Resource[] = [
       "Look beyond visibility and immediate outcomes.",
       "Connect everyday decisions to a larger purpose.",
     ],
-    accent: "from-[#B69A63]/25 via-[#B69A63]/5 to-transparent",
   },
 ];
 
@@ -156,91 +139,275 @@ const categoryDescriptions: Record<ResourceCategory, string> = {
   Perspective: "Questions that challenge familiar thinking and open new doors.",
 };
 
+const featured = resources[0];
+
+/** Splits text into words so the hook can light them up one by one as you scroll. */
+function ScrubWords({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(" ").map((word, index) => (
+        <Fragment key={`${word}-${index}`}>
+          <span data-res-word className="inline-block">
+            {word}
+          </span>{" "}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Preview panel                                                               */
+/* -------------------------------------------------------------------------- */
+
+function ResourcePreview({
+  resource,
+  onClose,
+}: {
+  resource: Resource;
+  onClose: () => void;
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const closing = useRef(false);
+
+  // Fades the panel out first, then tells the page to remove it.
+  const requestClose = useCallback(() => {
+    if (closing.current) return;
+    closing.current = true;
+
+    const root = rootRef.current;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (!root || reduced) {
+      onClose();
+      return;
+    }
+
+    gsap.to(root.querySelector("[data-res-panel]"), {
+      y: 30,
+      autoAlpha: 0,
+      duration: 0.3,
+      ease: "power2.in",
+    });
+    gsap.to(root, {
+      autoAlpha: 0,
+      duration: 0.3,
+      ease: "power2.in",
+      onComplete: onClose,
+    });
+  }, [onClose]);
+
+  // Entrance
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const context = gsap.context(() => {
+      gsap.fromTo(root, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: "power2.out" });
+      gsap.fromTo(
+        "[data-res-panel]",
+        { y: 60, autoAlpha: 0, clipPath: "inset(8% 0% 0% 0%)" },
+        {
+          y: 0,
+          autoAlpha: 1,
+          clipPath: "inset(0% 0% 0% 0%)",
+          duration: 0.8,
+          ease: "power4.out",
+          clearProps: "clipPath",
+        },
+      );
+      gsap.fromTo(
+        "[data-res-panel-item]",
+        { y: 24, autoAlpha: 0 },
+        {
+          y: 0,
+          autoAlpha: 1,
+          duration: 0.6,
+          stagger: 0.08,
+          delay: 0.25,
+          ease: "power3.out",
+        },
+      );
+    }, root);
+
+    return () => context.revert();
+  }, []);
+
+  // Esc closes, the page behind stops scrolling, and focus returns to where it was.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") requestClose();
+    };
+
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+      opener?.focus?.();
+    };
+  }, [requestClose]);
+
+  return (
+    <div
+      ref={rootRef}
+      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#111111]/80 p-4 backdrop-blur-sm sm:p-8"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) requestClose();
+      }}
+    >
+      <div
+        data-res-panel
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="resource-preview-title"
+        className="relative my-auto w-full max-w-3xl overflow-hidden bg-[#F5F2EB] shadow-2xl"
+      >
+        <div className="flex items-center justify-between bg-[#22221F] px-6 py-5 text-[#F5F2EB] sm:px-10">
+          <div>
+            <p className="text-[9px] uppercase tracking-[0.25em] text-[#D6A84B]">
+              {resource.category}
+            </p>
+            <p className="mt-2 text-xs text-white/45">
+              {resource.format} · {resource.readTime}
+            </p>
+          </div>
+
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={requestClose}
+            aria-label="Close preview"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 transition-colors hover:bg-white hover:text-[#111111]"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="p-7 sm:p-12">
+          <h2
+            data-res-panel-item
+            id="resource-preview-title"
+            className="max-w-2xl text-[clamp(2.3rem,6vw,4.5rem)] font-medium leading-[0.98] tracking-[-0.065em]"
+          >
+            {resource.title}
+          </h2>
+
+          <p
+            data-res-panel-item
+            className="mt-8 max-w-2xl text-base leading-[1.85] text-[#77736C]"
+          >
+            {resource.premise}
+          </p>
+
+          <div className="mt-12 border-t border-[#111111]/15 pt-8">
+            <h3
+              data-res-panel-item
+              className="mb-7 text-xs uppercase tracking-[0.18em]"
+            >
+              Inside this idea
+            </h3>
+
+            <ul className="space-y-5">
+              {resource.takeaways.map((takeaway, index) => (
+                <li
+                  key={takeaway}
+                  data-res-panel-item
+                  className="flex gap-5 text-sm leading-relaxed text-[#77736C]"
+                >
+                  <span className="font-serif text-lg italic text-[#A58A55]">
+                    0{index + 1}
+                  </span>
+                  <span>{takeaway}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Page                                                                        */
+/* -------------------------------------------------------------------------- */
+
 export function ResourcesPage() {
   const pageRef = useRef<HTMLDivElement>(null);
-  const [activeCategory, setActiveCategory] =
-    useState<ResourceCategory>("All");
-  const [selectedResource, setSelectedResource] =
-    useState<Resource | null>(null);
+  const [activeCategory, setActiveCategory] = useState<ResourceCategory>("All");
+  const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
 
   const visibleResources =
     activeCategory === "All"
       ? resources
-      : resources.filter(
-          (resource) => resource.category === activeCategory,
-        );
+      : resources.filter((resource) => resource.category === activeCategory);
+
+  const closePreview = useCallback(() => setSelectedResource(null), []);
 
   useResourcesPageAnimations(pageRef, activeCategory);
 
-  useEffect(() => {
-    if (!selectedResource) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setSelectedResource(null);
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "";
-    };
-  }, [selectedResource]);
-
   return (
-    <main
-      ref={pageRef}
-      className="overflow-hidden bg-[#F5F2EB] text-[#111111]"
-    >
+    <main ref={pageRef} className="overflow-x-clip bg-[#F5F2EB] text-[#111111]">
       {/* HERO */}
       <section className="relative min-h-[88vh] overflow-hidden bg-[#111111] text-[#F5F2EB]">
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute -right-40 top-20 h-[560px] w-[560px] rounded-full border border-white/[0.07]" />
-          <div className="absolute -right-16 top-44 h-[360px] w-[360px] rounded-full border border-white/[0.07]" />
-          <div className="absolute right-16 top-72 h-[160px] w-[160px] rounded-full border border-[#D6A84B]/20" />
-          <div className="absolute bottom-0 left-0 h-px w-full bg-white/10" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <div
+            data-res-ring
+            className="absolute -right-40 top-20 h-[560px] w-[560px] rounded-full border border-white/[0.07]"
+          />
+          <div
+            data-res-ring
+            className="absolute -right-16 top-44 h-[360px] w-[360px] rounded-full border border-white/[0.07]"
+          />
+          <div
+            data-res-ring
+            className="absolute right-16 top-72 h-[160px] w-[160px] rounded-full border border-[#D6A84B]/20"
+          />
         </div>
 
-        <div className="relative mx-auto flex min-h-[88vh] max-w-[1440px] flex-col justify-between px-6 pb-12 pt-32 sm:px-10 lg:px-16">
-          <div className="flex items-center justify-between gap-6">
-            <p className="resources-hero-meta text-[10px] uppercase tracking-[0.3em] text-[#D6A84B] sm:text-xs">
-              THE KNOWLEDGE ARCHIVE
-            </p>
-            <p className="resources-hero-meta hidden text-xs tracking-[0.15em] text-white/40 sm:block">
-              IDEAS / 001—006
-            </p>
-          </div>
+        <div className="relative mx-auto flex min-h-[88vh] max-w-[1440px] flex-col justify-between px-6 pb-14 pt-32 sm:px-10 lg:px-16">
+          <p
+            data-res-hero-meta
+            className="text-[10px] uppercase tracking-[0.3em] text-[#D6A84B] sm:text-xs"
+          >
+            THE KNOWLEDGE ARCHIVE
+          </p>
 
-          <div className="relative z-10 max-w-[1100px] py-20">
-            <p className="resources-hero-kicker mb-8 text-xs uppercase tracking-[0.22em] text-white/45">
-              A LIBRARY FOR THE CURIOUS
-            </p>
-
-            <h1 className="resources-hero-title text-[clamp(3.8rem,10vw,9.5rem)] font-semibold leading-[0.86] tracking-[-0.075em]">
-              <span className="block overflow-hidden">
-                <span className="resources-hero-line block">
+          <div className="relative z-10 max-w-[1100px]">
+            <h1 className="text-[clamp(3.8rem,10vw,9.5rem)] font-semibold leading-[0.86] tracking-[-0.075em]">
+              <span className="block overflow-hidden pb-[0.06em]">
+                <span data-res-hero-line className="block">
                   THINK
                 </span>
               </span>
-              <span className="block overflow-hidden">
-                <span className="resources-hero-line block text-[#D6A84B]">
+              <span className="block overflow-hidden pb-[0.06em]">
+                <span data-res-hero-line className="block text-[#D6A84B]">
                   BEYOND.
                 </span>
               </span>
             </h1>
 
             <div className="mt-12 flex flex-col gap-8 border-t border-white/15 pt-7 sm:flex-row sm:items-end sm:justify-between">
-              <p className="resources-hero-description max-w-md text-base leading-relaxed text-white/60 sm:text-lg">
-                Ideas, frameworks and questions for people who
-                refuse to accept that the obvious is the only way.
+              <p
+                data-res-hero-copy
+                className="max-w-md text-base leading-relaxed text-white/60 sm:text-lg"
+              >
+                Ideas, frameworks and questions for people who refuse to
+                accept that the obvious is the only way.
               </p>
 
               <a
+                data-res-hero-copy
                 href="#archive"
-                className="resources-hero-link inline-flex w-fit items-center gap-4 text-xs uppercase tracking-[0.18em] transition-colors hover:text-[#D6A84B]"
+                className="inline-flex w-fit items-center gap-4 text-xs uppercase tracking-[0.18em] transition-colors hover:text-[#D6A84B]"
               >
                 Explore the archive
                 <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25">
@@ -249,41 +416,37 @@ export function ResourcesPage() {
               </a>
             </div>
           </div>
-
-          <div className="resources-hero-bottom flex items-center justify-between border-t border-white/10 pt-5 text-[10px] uppercase tracking-[0.2em] text-white/35">
-            <span>THOUGHT. STRATEGY. ACTION.</span>
-            <span>BASED IN AFRICA. THINKING GLOBALLY.</span>
-          </div>
         </div>
       </section>
 
       {/* INTRODUCTION */}
       <section className="relative px-6 py-28 sm:px-10 lg:px-16 lg:py-36">
         <div className="mx-auto grid max-w-[1440px] gap-12 lg:grid-cols-[0.7fr_1.3fr] lg:gap-24">
-          <div className="resources-intro-label flex items-start gap-4">
+          <div data-res-reveal className="flex items-start gap-4">
             <span className="mt-1 h-2 w-2 rounded-full bg-[#D6A84B]" />
-            <div>
-              <p className="text-[10px] uppercase tracking-[0.25em] text-[#77736C]">
-                WHY THIS LIBRARY EXISTS
-              </p>
-              <p className="mt-3 text-xs text-[#77736C]">
-                A place to start thinking.
-              </p>
-            </div>
+            <p className="text-[10px] uppercase tracking-[0.25em] text-[#77736C]">
+              WHY THIS LIBRARY EXISTS
+            </p>
           </div>
 
-          <div className="resources-intro-copy">
-            <h2 className="max-w-4xl text-[clamp(2.5rem,5.5vw,5.6rem)] font-medium leading-[1.02] tracking-[-0.065em]">
-              The best ideas don't just give you answers.
-              <span className="font-serif italic font-normal text-[#A58A55]">
-                {" "}They change your questions.
+          <div>
+            <h2
+              data-res-scrub
+              className="max-w-4xl text-[clamp(2.5rem,5.5vw,5.6rem)] font-medium leading-[1.02] tracking-[-0.065em]"
+            >
+              <ScrubWords text="The best ideas don't just give you answers." />
+              <span className="font-serif font-normal italic text-[#A58A55]">
+                <ScrubWords text="They change your questions." />
               </span>
             </h2>
 
-            <p className="mt-10 max-w-xl text-base leading-[1.9] text-[#77736C]">
-              This is a growing collection of thinking tools,
-              practical perspectives and ideas around leadership,
-              business and the work of building something that matters.
+            <p
+              data-res-reveal
+              className="mt-10 max-w-xl text-base leading-[1.9] text-[#77736C]"
+            >
+              This is a growing collection of thinking tools, practical
+              perspectives and ideas around leadership, business and the work
+              of building something that matters.
             </p>
           </div>
         </div>
@@ -292,62 +455,60 @@ export function ResourcesPage() {
       {/* FEATURED RESOURCE */}
       <section className="px-6 pb-28 sm:px-10 lg:px-16 lg:pb-36">
         <div className="mx-auto max-w-[1440px]">
-          <div className="resources-featured relative grid overflow-hidden bg-[#22221F] text-[#F5F2EB] lg:grid-cols-[1.05fr_0.95fr]">
-            <div className="relative flex min-h-[460px] flex-col justify-between overflow-hidden p-8 sm:p-12 lg:p-16">
-              <div className="absolute -right-16 top-12 h-80 w-80 rounded-full border border-[#D6A84B]/20" />
-              <div className="absolute -right-2 top-28 h-52 w-52 rounded-full border border-[#D6A84B]/20" />
+          <div
+            data-res-featured
+            className="relative grid overflow-hidden bg-[#22221F] text-[#F5F2EB] lg:grid-cols-[1.05fr_0.95fr]"
+          >
+            <div className="flex min-h-[460px] flex-col justify-between p-8 sm:p-12 lg:p-16">
+              <p
+                data-res-featured-item
+                className="text-[10px] uppercase tracking-[0.25em] text-[#D6A84B]"
+              >
+                THE FEATURED THINKING
+              </p>
 
-              <div className="relative z-10 flex items-center justify-between">
-                <span className="text-[10px] uppercase tracking-[0.25em] text-[#D6A84B]">
-                  THE FEATURED THINKING
-                </span>
-                <span className="text-xs text-white/35">01 / 06</span>
-              </div>
-
-              <div className="relative z-10 py-16">
+              <div data-res-featured-item className="py-16">
                 <div className="mb-7 flex h-14 w-14 items-center justify-center rounded-full border border-[#D6A84B]/40 text-[#D6A84B]">
                   <Lightbulb size={23} strokeWidth={1.3} />
                 </div>
                 <p className="mb-5 text-[10px] uppercase tracking-[0.2em] text-white/45">
-                  A LEADERSHIP FIELD NOTE
+                  {featured.category} · {featured.format}
                 </p>
                 <h2 className="max-w-xl text-[clamp(2.5rem,5vw,5rem)] font-medium leading-[0.98] tracking-[-0.065em]">
-                  What if the problem is the way we think?
+                  {featured.title}
                 </h2>
               </div>
 
-              <div className="relative z-10 flex items-center justify-between border-t border-white/15 pt-5 text-xs text-white/45">
-                <span>AN EXERCISE IN PERSPECTIVE</span>
-                <span>PREVIEW CONCEPT</span>
-              </div>
+              <p
+                data-res-featured-item
+                className="border-t border-white/15 pt-5 text-xs text-white/45"
+              >
+                {featured.readTime}
+              </p>
             </div>
 
             <div className="flex flex-col justify-between bg-[#D6A84B] p-8 text-[#111111] sm:p-12 lg:p-16">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase tracking-[0.2em]">
-                  A DIFFERENT STARTING POINT
-                </span>
-                <Compass size={22} strokeWidth={1.3} />
-              </div>
+              <p
+                data-res-featured-item
+                className="text-[10px] uppercase tracking-[0.2em]"
+              >
+                THE PREMISE
+              </p>
 
-              <div className="py-16">
-                <p className="max-w-md text-xl leading-relaxed sm:text-2xl">
-                  Before searching for a better solution, consider
-                  whether you're asking the right question.
-                </p>
-                <p className="mt-8 max-w-md text-sm leading-relaxed text-black/65">
-                  A short thinking exercise about assumptions,
-                  perspective and the possibilities that emerge
-                  when we challenge what we take for granted.
-                </p>
-              </div>
+              <p
+                data-res-featured-item
+                className="max-w-md py-16 text-xl leading-relaxed sm:text-2xl"
+              >
+                {featured.premise}
+              </p>
 
               <button
+                data-res-featured-item
                 type="button"
-                onClick={() => setSelectedResource(resources[0])}
+                onClick={() => setSelectedResource(featured)}
                 className="group flex w-full items-center justify-between border-t border-black/20 pt-5 text-left text-xs uppercase tracking-[0.17em]"
               >
-                Explore this preview
+                Preview this idea
                 <span className="flex h-11 w-11 items-center justify-center rounded-full border border-black/30 transition-all duration-300 group-hover:bg-[#111111] group-hover:text-[#F5F2EB]">
                   <ArrowUpRight size={18} />
                 </span>
@@ -364,7 +525,7 @@ export function ResourcesPage() {
       >
         <div className="mx-auto max-w-[1440px]">
           <div className="mb-16 flex flex-col justify-between gap-10 border-b border-[#111111]/15 pb-10 lg:flex-row lg:items-end">
-            <div className="resources-archive-heading">
+            <div data-res-reveal>
               <p className="mb-5 text-[10px] uppercase tracking-[0.25em] text-[#A58A55]">
                 THE COLLECTION
               </p>
@@ -372,20 +533,27 @@ export function ResourcesPage() {
                 The archive<span className="text-[#A58A55]">.</span>
               </h2>
               <p className="mt-6 max-w-md text-sm leading-relaxed text-[#77736C]">
-                A collection of ideas to explore, challenge and put
-                into practice.
+                A collection of ideas to explore, challenge and put into
+                practice.
               </p>
             </div>
 
-            <div className="resources-archive-count text-xs uppercase tracking-[0.16em] text-[#77736C]">
+            <div data-res-reveal className="text-xs uppercase tracking-[0.16em] text-[#77736C]">
               <span className="text-3xl font-medium tracking-tight text-[#111111]">
                 {String(visibleResources.length).padStart(2, "0")}
               </span>
-              <span className="ml-3">ENTRIES IN VIEW</span>
+              <span className="ml-3">
+                {visibleResources.length === 1 ? "ENTRY" : "ENTRIES"}
+              </span>
             </div>
           </div>
 
-          <div className="resources-filter-row mb-12 flex flex-wrap items-center gap-3">
+          <div
+            data-res-filters
+            role="group"
+            aria-label="Filter resources"
+            className="mb-12 flex flex-wrap items-center gap-3"
+          >
             {categories.map((category) => {
               const isActive = activeCategory === category;
 
@@ -412,15 +580,18 @@ export function ResourcesPage() {
           </div>
 
           <div
-            className="resources-list border-t border-[#111111]/20"
+            data-res-list
             aria-live="polite"
+            className="border-t border-[#111111]/20"
           >
             {visibleResources.map((resource) => (
               <article
                 key={resource.id}
-                className="resources-entry group grid gap-6 border-b border-[#111111]/20 py-8 transition-colors duration-300 hover:bg-white/30 sm:grid-cols-[70px_1fr_auto] sm:items-center sm:gap-8 lg:grid-cols-[100px_1fr_220px_auto]"
+                data-res-row
+                onClick={() => setSelectedResource(resource)}
+                className="group relative grid cursor-pointer gap-6 border-b border-[#111111]/20 py-8 transition-colors duration-300 hover:bg-white/30 sm:grid-cols-[70px_1fr_auto] sm:items-center sm:gap-8 lg:grid-cols-[100px_1fr_220px_auto]"
               >
-                <span className="resources-entry-number font-serif text-3xl italic text-[#A58A55]">
+                <span className="font-serif text-3xl italic text-[#A58A55] transition-transform duration-300 group-hover:translate-x-1">
                   {resource.number}
                 </span>
 
@@ -450,166 +621,75 @@ export function ResourcesPage() {
 
                 <button
                   type="button"
-                  onClick={() => setSelectedResource(resource)}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setSelectedResource(resource);
+                  }}
                   aria-label={`Preview ${resource.title}`}
                   className="flex h-12 w-12 items-center justify-center rounded-full border border-[#111111]/20 transition-all duration-300 group-hover:border-[#111111] group-hover:bg-[#111111] group-hover:text-[#F5F2EB]"
                 >
                   <ArrowUpRight size={19} />
                 </button>
+
+                {/* Gold line that draws itself under the row on hover */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-[-1px] h-px origin-left scale-x-0 bg-[#D6A84B] transition-transform duration-700 ease-out group-hover:scale-x-100"
+                />
               </article>
             ))}
-          </div>
-
-          <div className="mt-8 flex items-center justify-between text-[10px] uppercase tracking-[0.17em] text-[#77736C]">
-            <span>END OF CURRENT COLLECTION</span>
-            <span>MORE IDEAS TO COME</span>
           </div>
         </div>
       </section>
 
-      {/* EDITORIAL STATEMENT */}
+      {/* CLOSING STATEMENT */}
       <section className="relative overflow-hidden bg-[#F5F2EB] px-6 py-32 sm:px-10 lg:px-16 lg:py-48">
-        <div className="absolute -right-28 top-1/2 h-80 w-80 -translate-y-1/2 rounded-full border border-[#D6A84B]/20" />
-        <div className="absolute -right-10 top-1/2 h-44 w-44 -translate-y-1/2 rounded-full border border-[#D6A84B]/25" />
-
         <div className="relative mx-auto max-w-[1440px]">
-          <div className="resources-statement-label mb-12 flex items-center gap-4">
+          <div data-res-reveal className="mb-12 flex items-center gap-4">
             <span className="h-px w-12 bg-[#D6A84B]" />
             <span className="text-[10px] uppercase tracking-[0.25em] text-[#77736C]">
               TAKE THE THINKING FURTHER
             </span>
           </div>
 
-          <h2 className="resources-statement max-w-6xl text-[clamp(3rem,8vw,8rem)] font-medium leading-[0.95] tracking-[-0.075em]">
-            Don't just collect ideas.
-            <span className="block font-serif italic font-normal text-[#A58A55]">
-              Put them to work.
+          <h2
+            data-res-scrub
+            className="max-w-6xl text-[clamp(3rem,8vw,8rem)] font-medium leading-[0.95] tracking-[-0.075em]"
+          >
+            <ScrubWords text="Don't just collect ideas." />
+            <span className="block font-serif font-normal italic text-[#A58A55]">
+              <ScrubWords text="Put them to work." />
             </span>
           </h2>
 
-          <div className="mt-16 flex flex-col gap-8 border-t border-[#111111]/15 pt-8 sm:flex-row sm:items-end sm:justify-between">
+          <div
+            data-res-reveal
+            className="mt-16 flex flex-col gap-8 border-t border-[#111111]/15 pt-8 sm:flex-row sm:items-end sm:justify-between"
+          >
             <p className="max-w-md text-sm leading-relaxed text-[#77736C]">
-              The value of an idea is found in what it helps you
-              question, change and build.
+              The value of an idea is found in what it helps you question,
+              change and build.
             </p>
 
-            <Link
-              to="/contact"
-              className="group inline-flex items-center gap-5 text-xs uppercase tracking-[0.18em]"
-            >
-              Start a conversation
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#111111] text-[#F5F2EB] transition-transform duration-300 group-hover:translate-x-2">
-                <ArrowRight size={18} />
-              </span>
-            </Link>
+            <div data-res-magnet-zone className="-m-6 w-fit p-6">
+              <Link
+                to="/contact"
+                data-res-magnet
+                className="group inline-flex items-center gap-5 text-xs uppercase tracking-[0.18em]"
+              >
+                Start a conversation
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#111111] text-[#F5F2EB] transition-transform duration-300 group-hover:translate-x-2">
+                  <ArrowRight size={18} />
+                </span>
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* PREVIEW PANEL */}
       {selectedResource && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#111111]/80 p-4 backdrop-blur-sm sm:p-8"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setSelectedResource(null);
-            }
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="resource-preview-title"
-            className="relative my-auto w-full max-w-3xl overflow-hidden bg-[#F5F2EB] shadow-2xl"
-          >
-            <div className="flex items-center justify-between bg-[#22221F] px-6 py-5 text-[#F5F2EB] sm:px-10">
-              <div>
-                <p className="text-[9px] uppercase tracking-[0.25em] text-[#D6A84B]">
-                  RESOURCE PREVIEW / {selectedResource.number}
-                </p>
-                <p className="mt-2 text-xs text-white/45">
-                  {selectedResource.format}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedResource(null)}
-                aria-label="Close resource preview"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 transition-colors hover:bg-white hover:text-[#111111]"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="p-7 sm:p-12">
-              <div className="mb-7 flex items-center gap-3 text-[10px] uppercase tracking-[0.2em] text-[#A58A55]">
-                <BookOpen size={15} />
-                {selectedResource.category}
-              </div>
-
-              <h2
-                id="resource-preview-title"
-                className="max-w-2xl text-[clamp(2.3rem,6vw,4.5rem)] font-medium leading-[0.98] tracking-[-0.065em]"
-              >
-                {selectedResource.title}
-              </h2>
-
-              <p className="mt-8 max-w-2xl text-base leading-[1.85] text-[#77736C]">
-                {selectedResource.premise}
-              </p>
-
-              <div className="mt-12 border-t border-[#111111]/15 pt-8">
-                <div className="mb-7 flex items-center gap-3">
-                  <Layers3 size={17} className="text-[#A58A55]" />
-                  <h3 className="text-xs uppercase tracking-[0.18em]">
-                    Inside this idea
-                  </h3>
-                </div>
-
-                <ul className="space-y-5">
-                  {selectedResource.takeaways.map((takeaway, index) => (
-                    <li
-                      key={takeaway}
-                      className="flex gap-5 text-sm leading-relaxed text-[#77736C]"
-                    >
-                      <span className="font-serif text-lg italic text-[#A58A55]">
-                        0{index + 1}
-                      </span>
-                      <span>{takeaway}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="mt-12 border-t border-[#111111]/15 pt-6">
-                <div className="flex items-start gap-3">
-                  <Lightbulb
-                    size={17}
-                    className="mt-0.5 shrink-0 text-[#A58A55]"
-                  />
-                  <p className="text-xs leading-relaxed text-[#77736C]">
-                    This is an illustrative preview. The complete
-                    resource content will be developed as part of
-                    the finished knowledge library.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ResourcePreview resource={selectedResource} onClose={closePreview} />
       )}
-
-      {/* FINAL NOTE */}
-      <section className="bg-[#111111] px-6 py-7 text-[#F5F2EB] sm:px-10 lg:px-16">
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-3 text-[9px] uppercase tracking-[0.2em] text-white/40 sm:flex-row sm:items-center sm:justify-between">
-          <span>DAVID CHEKWAS / THE KNOWLEDGE ARCHIVE</span>
-          <span className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#D6A84B]" />
-            IDEAS FOR WHAT COMES NEXT
-          </span>
-        </div>
-      </section>
     </main>
   );
 }
