@@ -1,8 +1,5 @@
 import { useLayoutEffect } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
+import { gsap, ScrollTrigger } from "../../../shared/animations/gsap";
 
 interface ElementRef<T> {
   current: T | null;
@@ -15,6 +12,8 @@ interface SpeakingAnimationRefs {
   heroVideoRef: ElementRef<HTMLVideoElement>;
 }
 
+const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v));
+
 export function useSpeakingPageAnimations({
   pageRef,
   heroRef,
@@ -24,687 +23,635 @@ export function useSpeakingPageAnimations({
   useLayoutEffect(() => {
     const root = pageRef.current;
     const hero = heroRef.current;
+    if (!root || !hero) return;
 
-    if (!root || !hero) {
-      return;
-    }
+    const media = gsap.matchMedia();
 
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-
-    if (prefersReducedMotion) {
+    // Reduced motion: no scripted motion at all, and the video stays still.
+    media.add("(prefers-reduced-motion: reduce)", () => {
       heroVideoRef.current?.pause();
-      return;
-    }
+    });
 
-    let handlePointerMove: ((event: PointerEvent) => void) | undefined;
-    let handlePointerLeave: (() => void) | undefined;
+    media.add(
+      {
+        motion: "(prefers-reduced-motion: no-preference)",
+        // Wide screens: the doorway pins while it opens
+        desktop: "(prefers-reduced-motion: no-preference) and (min-width: 768px)",
+        // Desktop with a real mouse: cursor effects and hover states
+        fine:
+          "(prefers-reduced-motion: no-preference) and (min-width: 768px) and (hover: hover) and (pointer: fine)",
+      },
+      (context) => {
+        const { desktop, fine } = context.conditions as {
+          motion: boolean;
+          desktop: boolean;
+          fine: boolean;
+        };
 
-    const context = gsap.context(() => {
-      // Hero atmosphere and explicit clipping-mask choreography.
-      gsap.fromTo(
-        "[data-speaking-atmosphere]",
-        {
-          autoAlpha: 0,
-          scale: 0.92,
-        },
-        {
-          autoAlpha: 1,
-          scale: 1,
-          duration: 2.2,
-          ease: "power2.out",
-        },
-      );
+        const q = <T extends Element>(selector: string) =>
+          root.querySelector<T>(selector);
+        const all = <T extends Element>(selector: string) =>
+          gsap.utils.toArray<T>(selector, root);
 
-      const heroTimeline = gsap.timeline({
-        defaults: { ease: "power4.out" },
-      });
+        const cleanups: Array<() => void> = [];
 
-      // First line: a real vertical mask reveal with depth.
-      heroTimeline.fromTo(
-        "[data-speaking-hero-line]",
-        {
-          clipPath: "inset(0 0 100% 0)",
-          yPercent: 65,
-          rotate: 3,
-          scale: 1.035,
-          autoAlpha: 0,
-          filter: "blur(14px)",
-        },
-        {
-          clipPath: "inset(0 0 0% 0)",
-          yPercent: 0,
-          rotate: 0,
-          scale: 1,
-          autoAlpha: 1,
-          filter: "blur(0px)",
-          duration: 1.35,
-          delay: 0.18,
-        },
-      );
+        /* ================================= HERO ================================= */
+        const thinkLetters = all<HTMLElement>("[data-speaking-think-letter]");
+        const orbits = all<HTMLElement>("[data-speaking-orbit]");
+        const video = heroVideoRef.current;
 
-      const thinkLetters = gsap.utils.toArray<HTMLElement | SVGElement>(
-        "[data-speaking-think-letter]",
-      );
-
-      // THINK: each character is individually masked and revealed.
-      heroTimeline.fromTo(
-        thinkLetters,
-        {
-          clipPath: "inset(0 0 100% 0)",
+        gsap.set(all("[data-speaking-hero-line], [data-speaking-hero-final]"), {
           yPercent: 115,
-          rotateX: -82,
-          scaleX: 0.55,
-          scaleY: 1.2,
-          autoAlpha: 0,
-          filter: "blur(16px)",
+        });
+        gsap.set(thinkLetters, {
+          yPercent: 115,
+          rotateX: -70,
           transformOrigin: "50% 100%",
-        },
-        {
-          clipPath: "inset(0 0 0% 0)",
-          yPercent: 0,
-          rotateX: 0,
-          scaleX: 1,
-          scaleY: 1,
-          autoAlpha: 1,
-          filter: "blur(0px)",
-          duration: 1.05,
-          stagger: 0.085,
-          ease: "power4.out",
-        },
-        "-=0.48",
-      );
-
-      // Visible kinetic compression and expansion.
-      heroTimeline.to(
-        thinkLetters,
-        {
-          scaleX: 1.17,
-          scaleY: 0.91,
-          yPercent: -5,
-          duration: 0.24,
-          stagger: {
-            each: 0.035,
-            from: "center",
-          },
-          ease: "power2.out",
-        },
-        "-=0.12",
-      );
-
-      heroTimeline.to(
-        thinkLetters,
-        {
-          scaleX: 1,
-          scaleY: 1,
-          yPercent: 0,
-          duration: 0.48,
-          stagger: {
-            each: 0.035,
-            from: "center",
-          },
-          ease: "elastic.out(1, 0.65)",
-        },
-        "-=0.04",
-      );
-
-      // The word settles into its final editorial spacing.
-      heroTimeline.fromTo(
-        "[data-speaking-think-word]",
-        {
-          letterSpacing: "0.035em",
-          scaleX: 0.94,
-        },
-        {
-          letterSpacing: "-0.085em",
-          scaleX: 1,
-          duration: 0.9,
-          ease: "power3.out",
-        },
-        "-=0.7",
-      );
-
-      // Final line: slower masked reveal with an elegant focus transition.
-      heroTimeline.fromTo(
-        "[data-speaking-hero-final]",
-        {
-          clipPath: "inset(0 0 100% 0)",
-          yPercent: 80,
-          rotate: -2,
+        });
+        gsap.set(all("[data-speaking-hero-lower], [data-speaking-hero-lower]"), {
           autoAlpha: 0,
-          filter: "blur(18px)",
-        },
-        {
-          clipPath: "inset(0 0 0% 0)",
-          yPercent: 0,
-          rotate: 0,
-          autoAlpha: 1,
-          filter: "blur(0px)",
-          duration: 1.4,
-          ease: "power3.out",
-        },
-        "-=0.38",
-      );
-
-      // Fine orbital geometry moves only while the hero is in view.
-      const orbitElements = gsap.utils.toArray<HTMLElement>("[data-speaking-orbit]");
-      orbitElements.forEach((orbit, index) => {
-        gsap.fromTo(
-          orbit,
-          { autoAlpha: 0, scale: 0.82 },
-          {
-            autoAlpha: 1,
-            scale: 1,
-            duration: 1.8,
-            delay: 0.25 + index * 0.12,
-            ease: "power3.out",
-          },
-        );
-
-        gsap.to(orbit, {
-          rotation: index % 2 === 0 ? 360 : -360,
-          duration: 72 + index * 16,
-          repeat: -1,
-          ease: "none",
-          scrollTrigger: {
-            trigger: hero,
-            start: "top bottom",
-            end: "bottom top",
-            toggleActions: "play pause resume pause",
-          },
+          y: 20,
         });
-      });
+        gsap.set("[data-speaking-atmosphere]", { autoAlpha: 0 });
+        gsap.set(orbits, { autoAlpha: 0, scale: 0.85 });
+        if (video) gsap.set(video, { scale: 1.12, transformOrigin: "50% 50%" });
 
-      // The entire headline responds subtly to cursor movement.
-      // THINK receives the stronger, individual magnetic interaction.
-      const headline = hero.querySelector<HTMLElement>(
-        "[data-speaking-headline]",
-      );
-      const magneticThinkLetters = gsap.utils.toArray<HTMLElement | SVGElement>(
-        "[data-speaking-think-letter]",
-      );
-
-      const headlineX = headline
-        ? gsap.quickTo(headline, "x", {
-            duration: 0.65,
-            ease: "power3.out",
-          })
-        : undefined;
-
-      const headlineY = headline
-        ? gsap.quickTo(headline, "y", {
-            duration: 0.65,
-            ease: "power3.out",
-          })
-        : undefined;
-
-      const magneticSetters = magneticThinkLetters.map((letter) => ({
-        x: gsap.quickTo(letter, "x", {
-          duration: 0.4,
-          ease: "power3.out",
-        }),
-        y: gsap.quickTo(letter, "y", {
-          duration: 0.4,
-          ease: "power3.out",
-        }),
-      }));
-
-      const spotlight = spotlightRef.current;
-
-      handlePointerMove = (event: PointerEvent) => {
-        if (event.pointerType !== "mouse") return;
-
-        const heroBounds = hero.getBoundingClientRect();
-        const pointerX = event.clientX - heroBounds.left;
-        const pointerY = event.clientY - heroBounds.top;
-
-        spotlight?.style.setProperty("--spotlight-x", `${pointerX}px`);
-        spotlight?.style.setProperty("--spotlight-y", `${pointerY}px`);
-
-        if (spotlight) spotlight.style.opacity = "1";
-
-        // Subtle movement across all three headline lines.
-        if (headline && headlineX && headlineY) {
-          const headlineBounds = headline.getBoundingClientRect();
-          const centerX = headlineBounds.left + headlineBounds.width / 2;
-          const centerY = headlineBounds.top + headlineBounds.height / 2;
-
-          const deltaX = event.clientX - centerX;
-          const deltaY = event.clientY - centerY;
-
-          headlineX(
-            gsap.utils.clamp(-5, 5, (deltaX / 450) * 5),
-          );
-          headlineY(
-            gsap.utils.clamp(-4, 4, (deltaY / 450) * 4),
-          );
-        }
-
-        // Stronger magnetic pull around individual THINK letters.
-        magneticSetters.forEach((setter, index) => {
-          const letter = magneticThinkLetters[index];
-          const bounds = letter.getBoundingClientRect();
-
-          const deltaX = event.clientX - (bounds.left + bounds.width / 2);
-          const deltaY = event.clientY - (bounds.top + bounds.height / 2);
-          const distance = Math.hypot(deltaX, deltaY);
-          const influence = Math.max(0, 1 - distance / 230);
-
-          setter.x(
-            gsap.utils.clamp(-7, 7, (deltaX / 230) * 10 * influence),
-          );
-          setter.y(
-            gsap.utils.clamp(-5, 5, (deltaY / 230) * 7 * influence),
-          );
-        });
-      };
-
-      handlePointerLeave = () => {
-        if (spotlight) spotlight.style.opacity = "0";
-
-        if (headlineX) headlineX(0);
-        if (headlineY) headlineY(0);
-
-        magneticSetters.forEach((setter) => {
-          setter.x(0);
-          setter.y(0);
-        });
-      };
-
-      // Editorial introduction: masked vertical reveal.
-      gsap.fromTo(
-        "[data-speaking-intro-title]",
-        { y: 90, clipPath: "inset(0 0 100% 0)" },
-        {
-          y: 0,
-          clipPath: "inset(0 0 0% 0)",
-          duration: 1.2,
-          ease: "power4.out",
-          immediateRender: false,
-          scrollTrigger: {
-            trigger: "[data-speaking-intro-title]",
-            start: "top 80%",
-            once: true,
-          },
-        },
-      );
-
-      // Experimental Perspective: one coordinated editorial sequence.
-      const perspective = root.querySelector<HTMLElement>(
-        "[data-speaking-perspective]",
-      );
-
-      if (perspective) {
-        const perspectiveTimeline = gsap.timeline({
-          scrollTrigger: {
-            trigger: perspective,
-            start: "top 72%",
-            toggleActions: "play none none reverse",
-          },
-        });
-
-        perspectiveTimeline
-          .fromTo(
-            "[data-perspective-kicker]",
-            { y: 18, autoAlpha: 0 },
-            {
-              y: 0,
-              autoAlpha: 1,
-              duration: 0.65,
-              ease: "power3.out",
-            },
-          )
-          .fromTo(
-            "[data-perspective-line]",
-            {
-              yPercent: 110,
-              rotate: 2,
-              autoAlpha: 0,
-            },
-            {
-              yPercent: 0,
-              rotate: 0,
-              autoAlpha: 1,
-              duration: 1.05,
-              stagger: 0.13,
-              ease: "power4.out",
-            },
-            "-=0.15",
-          )
-          .fromTo(
-            "[data-perspective-noise]",
-            {
-              yPercent: 80,
-              rotate: -5,
-              scale: 0.9,
-              autoAlpha: 0,
-              filter: "blur(12px)",
-            },
-            {
-              yPercent: 0,
-              rotate: 0,
-              scale: 1,
-              autoAlpha: 1,
-              filter: "blur(0px)",
-              duration: 1.1,
-              ease: "power4.out",
-            },
-            "-=0.55",
-          )
-          .fromTo(
-            "[data-perspective-frame]",
-            { scale: 0.94, autoAlpha: 0 },
-            {
-              scale: 1,
-              autoAlpha: 1,
-              duration: 1.1,
-              ease: "power3.out",
-            },
-            "-=0.9",
-          )
-          .fromTo(
-            "[data-perspective-image]",
-            {
-              yPercent: 9,
-              scale: 1.12,
-              autoAlpha: 0,
-            },
-            {
-              yPercent: 0,
-              scale: 1,
-              autoAlpha: 1,
-              duration: 1.35,
-              ease: "power3.out",
-            },
-            "-=0.9",
-          )
-          .fromTo(
-            "[data-perspective-resolution]",
-            { yPercent: 105, autoAlpha: 0 },
-            {
-              yPercent: 0,
-              autoAlpha: 1,
-              duration: 0.95,
-              stagger: 0.12,
-              ease: "power4.out",
-            },
-            "-=0.45",
+        gsap
+          .timeline({ defaults: { ease: "power4.out" }, delay: 0.15 })
+          .to("[data-speaking-atmosphere]", { autoAlpha: 1, duration: 1.8, ease: "power2.out" }, 0)
+          .to("[data-speaking-hero-lower]", { autoAlpha: 1, y: 0, duration: 0.8 }, 0.1)
+          .to("[data-speaking-hero-line]", { yPercent: 0, duration: 1.15 }, 0.2)
+          .to(thinkLetters, { yPercent: 0, rotateX: 0, duration: 1.1, stagger: 0.08 }, 0.45)
+          .to("[data-speaking-hero-final]", { yPercent: 0, duration: 1.2, ease: "power3.out" }, 1.0)
+          // One gentle settle on THINK, nothing more.
+          .to(
+            thinkLetters,
+            { scaleX: 1.07, duration: 0.18, stagger: { each: 0.03, from: "center" }, ease: "power2.out" },
+            1.35,
           )
           .to(
-            "[data-perspective-rule]",
-            {
-              scaleX: 1,
-              duration: 1,
-              ease: "power3.inOut",
-            },
-            "-=0.3",
+            thinkLetters,
+            { scaleX: 1, duration: 0.6, stagger: { each: 0.03, from: "center" }, ease: "elastic.out(1, 0.6)" },
+            1.5,
           )
-          .fromTo(
-            "[data-perspective-annotation]",
-            { y: 22, autoAlpha: 0 },
-            {
-              y: 0,
-              autoAlpha: 1,
-              duration: 0.7,
-              stagger: 0.12,
-              ease: "power3.out",
-            },
-            "-=0.65",
-          )
-          .fromTo(
-            "[data-perspective-image-caption]",
-            { y: 12, autoAlpha: 0 },
-            {
-              y: 0,
-              autoAlpha: 1,
-              duration: 0.65,
-              ease: "power3.out",
-            },
-            "-=0.8",
-          );
+          .to("[data-speaking-hero-lower]", { autoAlpha: 1, y: 0, duration: 0.9, ease: "power3.out" }, 1.3)
+          .to(orbits, { autoAlpha: 1, scale: 1, duration: 1.8, stagger: 0.12, ease: "power3.out" }, 0.3);
 
-        // Very restrained image parallax while this section passes through view.
-        gsap.to("[data-perspective-image]", {
-          yPercent: -5,
+        // Orbits turn slowly, and only while the hero is on screen.
+        const loops = orbits.map((orbit, index) =>
+          gsap.to(orbit, {
+            rotation: index % 2 === 0 ? 360 : -360,
+            duration: 72 + index * 16,
+            repeat: -1,
+            ease: "none",
+          }),
+        );
+        ScrollTrigger.create({
+          trigger: hero,
+          start: "top bottom",
+          end: "bottom top",
+          onToggle: (self) =>
+            loops.forEach((loop) => (self.isActive ? loop.play() : loop.pause())),
+        });
+
+        // As you scroll away: the video drifts, the copy lifts and fades.
+        if (video) {
+          gsap.to(video, {
+            yPercent: 8,
+            ease: "none",
+            scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true },
+          });
+        }
+        gsap.to("[data-speaking-hero-copy]", {
+          yPercent: -7,
+          autoAlpha: 0.25,
           ease: "none",
-          scrollTrigger: {
-            trigger: perspective,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: 1,
-          },
-        });
-      }
-
-      // Topics heading: editorial reveal.
-      gsap.fromTo(
-        "[data-speaking-topics-title]",
-        { y: 85, clipPath: "inset(0 0 100% 0)" },
-        {
-          y: 0,
-          clipPath: "inset(0 0 0% 0)",
-          duration: 1.15,
-          ease: "power4.out",
-          immediateRender: false,
-          scrollTrigger: {
-            trigger: "[data-speaking-topics-title]",
-            start: "top 82%",
-            once: true,
-          },
-        },
-      );
-
-      // Topics: staggered entrance from the right.
-      gsap.fromTo(
-        "[data-speaking-topic]",
-        { x: 80, autoAlpha: 0 },
-        {
-          x: 0,
-          autoAlpha: 1,
-          duration: 0.85,
-          stagger: 0.13,
-          ease: "power3.out",
-          immediateRender: false,
-          scrollTrigger: {
-            trigger: "[data-speaking-topic]",
-            start: "top 78%",
-            once: true,
-          },
-        },
-      );
-
-      // Formats: editorial reveal with coordinated content choreography.
-      const formatsSection = root.querySelector<HTMLElement>(
-        "[data-speaking-formats]",
-      );
-
-      if (formatsSection) {
-        const formatsTimeline = gsap.timeline({
-          scrollTrigger: {
-            trigger: formatsSection,
-            start: "top 76%",
-            toggleActions: "play none none reverse",
-          },
+          scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true },
         });
 
-        formatsTimeline
-          .fromTo(
-            "[data-speaking-format-kicker]",
-            { y: 18, autoAlpha: 0 },
-            {
-              y: 0,
-              autoAlpha: 1,
-              duration: 0.65,
-              ease: "power3.out",
-            },
-          )
-          .fromTo(
-            "[data-speaking-format-title]",
-            {
-              yPercent: 65,
-              clipPath: "inset(0 0 100% 0)",
-              autoAlpha: 0,
-            },
+        // Cursor: spotlight, subtle headline drift and a magnetic THINK (mouse only).
+        if (fine) {
+          const headline = q<HTMLElement>("[data-speaking-headline]");
+          const spotlight = spotlightRef.current;
+
+          const headlineX = headline
+            ? gsap.quickTo(headline, "x", { duration: 0.65, ease: "power3.out" })
+            : null;
+          const headlineY = headline
+            ? gsap.quickTo(headline, "y", { duration: 0.65, ease: "power3.out" })
+            : null;
+
+          const letterSetters = thinkLetters.map((letter) => ({
+            el: letter,
+            x: gsap.quickTo(letter, "x", { duration: 0.4, ease: "power3.out" }),
+            y: gsap.quickTo(letter, "y", { duration: 0.4, ease: "power3.out" }),
+          }));
+
+          const onMove = (event: PointerEvent) => {
+            if (event.pointerType !== "mouse") return;
+
+            const bounds = hero.getBoundingClientRect();
+            spotlight?.style.setProperty("--spotlight-x", `${event.clientX - bounds.left}px`);
+            spotlight?.style.setProperty("--spotlight-y", `${event.clientY - bounds.top}px`);
+            if (spotlight) spotlight.style.opacity = "1";
+
+            if (headline && headlineX && headlineY) {
+              const box = headline.getBoundingClientRect();
+              const dx = event.clientX - (box.left + box.width / 2);
+              const dy = event.clientY - (box.top + box.height / 2);
+              headlineX(clamp(dx / 450, -1, 1) * 5);
+              headlineY(clamp(dy / 450, -1, 1) * 4);
+            }
+
+            letterSetters.forEach(({ el, x, y }) => {
+              const box = el.getBoundingClientRect();
+              const dx = event.clientX - (box.left + box.width / 2);
+              const dy = event.clientY - (box.top + box.height / 2);
+              const influence = Math.max(0, 1 - Math.hypot(dx, dy) / 230);
+              x(clamp(dx / 230, -1, 1) * 8 * influence);
+              y(clamp(dy / 230, -1, 1) * 6 * influence);
+            });
+          };
+
+          const onLeave = () => {
+            if (spotlight) spotlight.style.opacity = "0";
+            headlineX?.(0);
+            headlineY?.(0);
+            letterSetters.forEach(({ x, y }) => {
+              x(0);
+              y(0);
+            });
+          };
+
+          hero.addEventListener("pointermove", onMove);
+          hero.addEventListener("pointerleave", onLeave);
+          cleanups.push(() => {
+            hero.removeEventListener("pointermove", onMove);
+            hero.removeEventListener("pointerleave", onLeave);
+          });
+        }
+
+        /* ============================ SIMPLE REVEALS ============================ */
+        all<HTMLElement>("[data-speaking-heading]").forEach((heading) => {
+          gsap.fromTo(
+            heading.querySelectorAll("[data-speaking-line]"),
+            { yPercent: 110 },
             {
               yPercent: 0,
-              clipPath: "inset(0 0 0% 0)",
-              autoAlpha: 1,
               duration: 1.1,
+              stagger: 0.12,
               ease: "power4.out",
+              scrollTrigger: { trigger: heading, start: "top 86%", once: true },
             },
-            "-=0.25",
-          )
-          .fromTo(
-            "[data-speaking-format-number]",
-            { x: -18, autoAlpha: 0 },
+          );
+        });
+
+        all<HTMLElement>("[data-speaking-reveal]").forEach((element) => {
+          gsap.fromTo(
+            element,
+            { y: 36, autoAlpha: 0 },
+            {
+              y: 0,
+              autoAlpha: 1,
+              duration: 0.9,
+              ease: "power3.out",
+              scrollTrigger: { trigger: element, start: "top 90%", once: true },
+            },
+          );
+        });
+
+                /* ============================== PERSPECTIVE ============================== */
+        const perspective = q<HTMLElement>("[data-speaking-perspective]");
+
+        if (perspective) {
+          const kicker = q<HTMLElement>("[data-pv-kicker]");
+          const toggle = q<HTMLElement>("[data-pv-toggle]");
+          const stateNoise = q<HTMLElement>("[data-pv-state-noise]");
+          const stateSignal = q<HTMLElement>("[data-pv-state-signal]");
+          const stateLine = q<HTMLElement>("[data-pv-state-line]");
+          const aLines = all<HTMLElement>("[data-pv-a]");
+          const bLines = all<HTMLElement>("[data-pv-b]");
+          const noiseWord = q<HTMLElement>("[data-pv-noise-word]");
+          const strike = q<HTMLElement>("[data-pv-strike]");
+          const words = all<HTMLElement>("[data-pv-word]");
+          const wordInners = all<HTMLElement>("[data-pv-word-inner]");
+          const frame = q<HTMLElement>("[data-pv-frame]");
+          const photo = q<HTMLElement>("[data-pv-photo]");
+          const photoImg = q<HTMLElement>("[data-pv-photo-img]");
+          const steps = all<HTMLElement>("[data-pv-step]");
+          const stepLines = all<HTMLElement>("[data-pv-step-line]");
+
+          // Starting positions
+          gsap.set([kicker, toggle], { autoAlpha: 0, y: 16 });
+          gsap.set(aLines, { yPercent: 115 });
+          gsap.set(bLines, { yPercent: 115 });
+          gsap.set(words, { autoAlpha: 0, y: 20 });
+          gsap.set(strike, { scaleX: 0, transformOrigin: "0% 50%" });
+          gsap.set(frame, { autoAlpha: 0 });
+          gsap.set(photo, { clipPath: "inset(100% 0% 0% 0%)" });
+          gsap.set(photoImg, { scale: 1.3 });
+          gsap.set(steps, { autoAlpha: 0.3 });
+          gsap.set(stepLines, { scaleX: 0 });
+
+          // The first part plays as the section arrives: the noise and the first half of the line.
+          gsap
+            .timeline({
+              defaults: { ease: "power3.out" },
+              scrollTrigger: { trigger: perspective, start: "top 72%", once: true },
+            })
+            .to([kicker, toggle], { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.1 }, 0)
+            .to(aLines, { yPercent: 0, duration: 1.1, stagger: 0.12, ease: "power4.out" }, 0.1)
+            .to(
+              words,
+              { autoAlpha: 1, y: 0, duration: 1, stagger: { each: 0.06, from: "random" } },
+              0.3,
+            );
+
+          if (desktop) {
+            // The rest is scrubbed while the section is pinned.
+            const sweep = (axis: "x" | "y") => (_: number, el: Element) => {
+              const rect = el.getBoundingClientRect();
+              const centre =
+                axis === "x" ? window.innerWidth / 2 : window.innerHeight / 2;
+              const position =
+                axis === "x" ? rect.left + rect.width / 2 : rect.top + rect.height / 2;
+              return (position - centre) * 0.85;
+            };
+
+            const tl = gsap.timeline({
+              defaults: { ease: "none" },
+              scrollTrigger: {
+                trigger: perspective,
+                start: "top top",
+                end: "+=190%",
+                pin: true,
+                scrub: 0.8,
+                anticipatePin: 1,
+                invalidateOnRefresh: true,
+              },
+            });
+
+            // 1. The noise builds, then the line strikes it out and the buzzwords are swept away.
+            tl.to(words, { scale: 1.12, duration: 0.18 }, 0)
+              .to(strike, { scaleX: 1, duration: 0.18, ease: "power2.inOut" }, 0.14)
+              .to(
+                words,
+                {
+                  x: sweep("x"),
+                  y: sweep("y"),
+                  scale: 0.5,
+                  autoAlpha: 0,
+                  duration: 0.3,
+                  ease: "power3.in",
+                },
+                0.3,
+              );
+
+            // 2. Noise becomes signal.
+            tl.to(noiseWord, { opacity: 0.3, duration: 0.1 }, 0.42)
+              .to(stateNoise, { opacity: 0.3, duration: 0.1 }, 0.4)
+              .to(stateLine, { scaleX: 1, duration: 0.12 }, 0.4)
+              .to(stateSignal, { opacity: 1, color: "#D6A84B", duration: 0.1 }, 0.52);
+
+            // 3. New thinking rises, and the portrait opens in its frame.
+            tl.to(
+              bLines,
+              { yPercent: 0, ease: "power3.out", duration: 0.2, stagger: 0.06 },
+              0.5,
+            )
+              .to(frame, { autoAlpha: 1, duration: 0.15 }, 0.55)
+              .to(
+                photo,
+                { clipPath: "inset(0% 0% 0% 0%)", ease: "power2.inOut", duration: 0.25 },
+                0.58,
+              )
+              .to(photoImg, { scale: 1.02, duration: 0.35 }, 0.58);
+
+            // 4. The three steps light up in turn.
+            steps.forEach((step, index) => {
+              tl.to(step, { autoAlpha: 1, duration: 0.08 }, 0.82 + index * 0.06).to(
+                stepLines[index],
+                { scaleX: 1, duration: 0.1 },
+                0.82 + index * 0.06,
+              );
+            });
+
+            // Your cursor pushes the buzzwords away (mouse only).
+            if (fine) {
+              const pushers = wordInners.map((el) => ({
+                el,
+                x: gsap.quickTo(el, "x", { duration: 0.6, ease: "power3.out" }),
+                y: gsap.quickTo(el, "y", { duration: 0.6, ease: "power3.out" }),
+              }));
+
+              const onMove = (event: PointerEvent) => {
+                if (event.pointerType !== "mouse") return;
+                pushers.forEach(({ el, x, y }) => {
+                  const rect = el.getBoundingClientRect();
+                  const dx = rect.left + rect.width / 2 - event.clientX;
+                  const dy = rect.top + rect.height / 2 - event.clientY;
+                  const distance = Math.hypot(dx, dy) || 1;
+                  const force = Math.max(0, 1 - distance / 180);
+                  x((dx / distance) * force * 28);
+                  y((dy / distance) * force * 28);
+                });
+              };
+              const onLeave = () =>
+                pushers.forEach(({ x, y }) => {
+                  x(0);
+                  y(0);
+                });
+
+              perspective.addEventListener("pointermove", onMove);
+              perspective.addEventListener("pointerleave", onLeave);
+              cleanups.push(() => {
+                perspective.removeEventListener("pointermove", onMove);
+                perspective.removeEventListener("pointerleave", onLeave);
+              });
+            }
+          } else {
+            // Phones: nothing pins. The same story plays as you scroll past.
+            gsap
+              .timeline({
+                defaults: { ease: "power3.out" },
+                scrollTrigger: {
+                  trigger: noiseWord ?? perspective,
+                  start: "top 75%",
+                  once: true,
+                },
+              })
+              .to(strike, { scaleX: 1, duration: 0.8, ease: "power2.inOut" })
+              .to(noiseWord, { opacity: 0.3, duration: 0.4 }, "-=0.3")
+              .to(
+                bLines,
+                { yPercent: 0, duration: 1, stagger: 0.12, ease: "power4.out" },
+                "-=0.2",
+              );
+
+            if (photo) {
+              gsap
+                .timeline({
+                  defaults: { ease: "power3.out" },
+                  scrollTrigger: { trigger: photo, start: "top 82%", once: true },
+                })
+                .to(frame, { autoAlpha: 1, duration: 0.8 }, 0)
+                .to(
+                  photo,
+                  { clipPath: "inset(0% 0% 0% 0%)", duration: 1.2, ease: "power2.inOut" },
+                  0,
+                )
+                .to(photoImg, { scale: 1.02, duration: 1.5 }, 0);
+            }
+
+            if (steps.length) {
+              gsap
+                .timeline({
+                  defaults: { ease: "power3.out" },
+                  scrollTrigger: { trigger: steps[0], start: "top 88%", once: true },
+                })
+                .to(steps, { autoAlpha: 1, duration: 0.7, stagger: 0.14 }, 0)
+                .to(stepLines, { scaleX: 1, duration: 0.9, stagger: 0.14 }, 0);
+            }
+          }
+        }
+
+        /* ================================ TOPICS ================================ */
+        const topicList = q<HTMLElement>("[data-speaking-topic-list]");
+        const topics = all<HTMLElement>("[data-speaking-topic]");
+
+        if (topicList && topics.length) {
+          let entered = false;
+
+          gsap.fromTo(
+            topics,
+            { x: 60, autoAlpha: 0 },
             {
               x: 0,
               autoAlpha: 1,
-              duration: 0.65,
-              stagger: 0.12,
-              ease: "power3.out",
-            },
-            "-=0.35",
-          )
-          .fromTo(
-            "[data-speaking-format-copy]",
-            { y: 32, autoAlpha: 0 },
-            {
-              y: 0,
-              autoAlpha: 1,
               duration: 0.85,
-              stagger: 0.12,
+              stagger: 0.11,
               ease: "power3.out",
+              scrollTrigger: { trigger: topicList, start: "top 82%", once: true },
+              onComplete: () => {
+                entered = true;
+              },
             },
-            "<",
-          )
-          .fromTo(
-            "[data-speaking-format-row] > span:last-child",
-            { scale: 0.7, rotate: -35, autoAlpha: 0 },
-            {
-              scale: 1,
-              rotate: 0,
-              autoAlpha: 1,
-              duration: 0.65,
-              stagger: 0.12,
-              ease: "back.out(1.6)",
-            },
-            "-=0.6",
-          );
-      }
-
-      // Closing CTA: a cinematic, line-by-line final statement.
-      const ctaSection = root.querySelector<HTMLElement>(
-        "[data-speaking-cta]",
-      );
-
-      if (ctaSection) {
-        const ctaTimeline = gsap.timeline({
-          scrollTrigger: {
-            trigger: ctaSection,
-            start: "top 74%",
-            toggleActions: "play none none reverse",
-          },
-        });
-
-        ctaTimeline
-          .fromTo(
-            "[data-speaking-cta-kicker]",
-            { y: 22, autoAlpha: 0 },
-            {
-              y: 0,
-              autoAlpha: 1,
-              duration: 0.7,
-              ease: "power3.out",
-            },
-          )
-          .fromTo(
-            "[data-speaking-cta-line]",
-            {
-              yPercent: 115,
-              rotate: 2,
-              autoAlpha: 0,
-              filter: "blur(12px)",
-            },
-            {
-              yPercent: 0,
-              rotate: 0,
-              autoAlpha: 1,
-              filter: "blur(0px)",
-              duration: 1.15,
-              stagger: 0.17,
-              ease: "power4.out",
-            },
-            "-=0.15",
-          )
-          .fromTo(
-            "[data-speaking-cta-note]",
-            { y: 20, autoAlpha: 0 },
-            {
-              y: 0,
-              autoAlpha: 1,
-              duration: 0.75,
-              ease: "power3.out",
-            },
-            "-=0.35",
-          )
-          .fromTo(
-            "[data-speaking-cta-action]",
-            { y: 35, scale: 0.94, autoAlpha: 0 },
-            {
-              y: 0,
-              scale: 1,
-              autoAlpha: 1,
-              duration: 0.85,
-              ease: "back.out(1.3)",
-            },
-            "-=0.55",
           );
 
-        // Orbital geometry only moves while the closing scene is visible.
-        const ctaOrbits = gsap.utils.toArray<HTMLElement>(
-          "[data-speaking-cta-orbit]",
-        );
+          if (fine) {
+            // Hovering a row dims the others.
+            topics.forEach((row) => {
+              const onEnter = () => {
+                if (!entered) return;
+                gsap.to(topics.filter((other) => other !== row), {
+                  autoAlpha: 0.4,
+                  duration: 0.3,
+                  overwrite: "auto",
+                });
+                gsap.to(row, { autoAlpha: 1, duration: 0.3, overwrite: "auto" });
+              };
+              const onLeave = () => {
+                if (!entered) return;
+                gsap.to(topics, { autoAlpha: 1, duration: 0.3, overwrite: "auto" });
+              };
+              row.addEventListener("mouseenter", onEnter);
+              row.addEventListener("mouseleave", onLeave);
+              cleanups.push(() => {
+                row.removeEventListener("mouseenter", onEnter);
+                row.removeEventListener("mouseleave", onLeave);
+              });
+            });
+          } else {
+            // No hover on touch: the row you are reading lights up.
+            topics.forEach((row) => {
+              ScrollTrigger.create({
+                trigger: row,
+                start: "top 62%",
+                end: "bottom 38%",
+                toggleClass: { targets: row, className: "is-active" },
+              });
+            });
+          }
+        }
 
-        ctaOrbits.forEach((orbit, index) => {
+        /* =============================== DOORWAY =============================== */
+        const doorway = q<HTMLElement>("[data-speaking-doorway]");
+
+        if (doorway) {
+          const frame = q<HTMLElement>("[data-doorway-frame]");
+          const left = q<HTMLElement>("[data-doorway-left]");
+          const right = q<HTMLElement>("[data-doorway-right]");
+          const light = q<HTMLElement>("[data-doorway-light]");
+          const lines = all<HTMLElement>("[data-doorway-line]");
+
+          if (frame && left && right && light) {
+           gsap.set(frame, { clipPath: "inset(13% 28% 13% 28%)", scale: 0.92 });
+            gsap.set(light, { xPercent: -50, autoAlpha: 0, scaleX: 0.1 });
+            gsap.set(lines, { yPercent: 115 });
+
+            const doorTimeline = gsap.timeline({
+              defaults: { ease: "none" },
+              scrollTrigger: desktop
+                ? {
+                    trigger: doorway,
+                    start: "top top",
+                    end: "+=110%",
+                    pin: true,
+                    scrub: 0.8,
+                    anticipatePin: 1,
+                  }
+                : {
+                    trigger: doorway,
+                    start: "top 75%",
+                    end: "center 45%",
+                    scrub: 0.7,
+                  },
+            });
+
+            doorTimeline
+              .to(frame, { clipPath: "inset(0% 0% 0% 0%)", scale: 1, duration: 0.35 }, 0)
+              .to(left, { xPercent: -103, ease: "power2.inOut", duration: 0.45 }, 0.25)
+              .to(right, { xPercent: 103, ease: "power2.inOut", duration: 0.45 }, 0.25)
+              .to(light, { autoAlpha: 1, scaleX: 1, duration: 0.3 }, 0.35)
+              .to(lines, { yPercent: 0, ease: "power3.out", duration: 0.3, stagger: 0.1 }, 0.5);
+          }
+        }
+
+        /* ================================ FORMATS ================================ */
+        const formatList = q<HTMLElement>("[data-speaking-format-list]");
+        const formatRows = all<HTMLElement>("[data-speaking-format-row]");
+
+        if (formatList && formatRows.length) {
+          let entered = false;
+
           gsap.fromTo(
-            orbit,
-            { scale: 0.88, autoAlpha: 0 },
+            formatRows,
+            { y: 36, autoAlpha: 0 },
             {
-              scale: 1,
+              y: 0,
               autoAlpha: 1,
-              duration: 1.5,
-              delay: index * 0.12,
+              duration: 0.85,
+              stagger: 0.11,
               ease: "power3.out",
+              scrollTrigger: { trigger: formatList, start: "top 82%", once: true },
+              onComplete: () => {
+                entered = true;
+              },
             },
           );
 
-          gsap.to(orbit, {
-            rotation: index % 2 === 0 ? 360 : -360,
-            duration: 90 + index * 18,
-            repeat: -1,
-            ease: "none",
-            scrollTrigger: {
-              trigger: ctaSection,
-              start: "top bottom",
-              end: "bottom top",
-              toggleActions: "play pause resume pause",
-            },
+          if (fine) {
+            formatRows.forEach((row) => {
+              const onEnter = () => {
+                if (!entered) return;
+                gsap.to(formatRows.filter((other) => other !== row), {
+                  autoAlpha: 0.4,
+                  duration: 0.3,
+                  overwrite: "auto",
+                });
+                gsap.to(row, { autoAlpha: 1, duration: 0.3, overwrite: "auto" });
+              };
+              const onLeave = () => {
+                if (!entered) return;
+                gsap.to(formatRows, { autoAlpha: 1, duration: 0.3, overwrite: "auto" });
+              };
+              row.addEventListener("mouseenter", onEnter);
+              row.addEventListener("mouseleave", onLeave);
+              cleanups.push(() => {
+                row.removeEventListener("mouseenter", onEnter);
+                row.removeEventListener("mouseleave", onLeave);
+              });
+            });
+          }
+        }
+
+        /* ================================== CTA ================================== */
+        const cta = q<HTMLElement>("[data-speaking-cta]");
+
+        if (cta) {
+          const ctaOrbits = all<HTMLElement>("[data-speaking-cta-orbit]");
+
+          gsap.set("[data-speaking-cta-kicker]", { autoAlpha: 0, y: 20 });
+          gsap.set(all("[data-speaking-cta-line]"), { yPercent: 115 });
+          gsap.set("[data-speaking-cta-note]", { autoAlpha: 0, y: 18 });
+          gsap.set("[data-speaking-cta-action]", { autoAlpha: 0, y: 30, scale: 0.94 });
+          gsap.set(ctaOrbits, { autoAlpha: 0, scale: 0.88 });
+
+          gsap
+            .timeline({
+              defaults: { ease: "power3.out" },
+              scrollTrigger: { trigger: cta, start: "top 74%", once: true },
+            })
+            .to(ctaOrbits, { autoAlpha: 1, scale: 1, duration: 1.5, stagger: 0.12 }, 0)
+            .to("[data-speaking-cta-kicker]", { autoAlpha: 1, y: 0, duration: 0.7 }, 0.1)
+            .to(
+              all("[data-speaking-cta-line]"),
+              { yPercent: 0, duration: 1.15, stagger: 0.14, ease: "power4.out" },
+              0.25,
+            )
+            .to("[data-speaking-cta-note]", { autoAlpha: 1, y: 0, duration: 0.75 }, 0.9)
+            .to(
+              "[data-speaking-cta-action]",
+              { autoAlpha: 1, y: 0, scale: 1, duration: 0.85, ease: "back.out(1.3)" },
+              1.0,
+            );
+
+          // Orbits turn only while the closing scene is on screen.
+          const ctaLoops = ctaOrbits.map((orbit, index) =>
+            gsap.to(orbit, {
+              rotation: index % 2 === 0 ? 360 : -360,
+              duration: 90 + index * 18,
+              repeat: -1,
+              ease: "none",
+            }),
+          );
+          ScrollTrigger.create({
+            trigger: cta,
+            start: "top bottom",
+            end: "bottom top",
+            onToggle: (self) =>
+              ctaLoops.forEach((loop) => (self.isActive ? loop.play() : loop.pause())),
           });
-        });
-      }
 
-    }, root);
+          // Magnetic button: leans toward the cursor, springs back on leave.
+          const zone = q<HTMLElement>("[data-speaking-cta-zone]");
+          const magnet = q<HTMLElement>("[data-speaking-cta-action]");
 
-    if (handlePointerMove) hero.addEventListener("pointermove", handlePointerMove);
-    if (handlePointerLeave) hero.addEventListener("pointerleave", handlePointerLeave);
+          if (fine && zone && magnet) {
+            const xTo = gsap.quickTo(magnet, "x", { duration: 0.6, ease: "power3.out" });
+            const yTo = gsap.quickTo(magnet, "y", { duration: 0.6, ease: "power3.out" });
+
+            const onMove = (event: MouseEvent) => {
+              const rect = magnet.getBoundingClientRect();
+              const restX = rect.left - Number(gsap.getProperty(magnet, "x"));
+              const restY = rect.top - Number(gsap.getProperty(magnet, "y"));
+              xTo((event.clientX - (restX + rect.width / 2)) * 0.3);
+              yTo((event.clientY - (restY + rect.height / 2)) * 0.3);
+            };
+            const onLeave = () => {
+              xTo(0);
+              yTo(0);
+            };
+
+            zone.addEventListener("mousemove", onMove);
+            zone.addEventListener("mouseleave", onLeave);
+            cleanups.push(() => {
+              zone.removeEventListener("mousemove", onMove);
+              zone.removeEventListener("mouseleave", onLeave);
+            });
+          }
+        }
+
+        ScrollTrigger.refresh();
+
+        return () => cleanups.forEach((fn) => fn());
+      },
+      root,
+    );
 
     return () => {
-      if (handlePointerMove) hero.removeEventListener("pointermove", handlePointerMove);
-      if (handlePointerLeave) hero.removeEventListener("pointerleave", handlePointerLeave);
       heroVideoRef.current?.pause();
-      context.revert();
+      media.revert();
     };
-  }, []);
+  }, [pageRef, heroRef, spotlightRef, heroVideoRef]);
 }

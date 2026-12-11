@@ -9,6 +9,7 @@ import {
 } from "react";
 import { gsap } from "../../../shared/animations/gsap";
 import { useMediaPageAnimations } from "../hooks/useMediaPageAnimations";
+import { isLiteDevice, useLiteDevice } from "../../../shared/hooks/useLiteDevice";
 
 type MediaCategory = "Video" | "Reel" | "Podcast" | "Photo" | "Press";
 
@@ -693,8 +694,12 @@ function MediaDetail({
 
 export function MediaPage() {
   const pageRef = useRef<HTMLDivElement>(null);
-  const [showIntro, setShowIntro] = useState(shouldPlayMediaIntro);
+  const lite = useLiteDevice();
+ const [showIntro, setShowIntro] = useState(() => !isLiteDevice() && shouldPlayMediaIntro());
   const [selected, setSelected] = useState<MediaItem | null>(null);
+  useEffect(() => {
+    if (lite) setShowIntro(false);
+  }, [lite]);
 
   const openItem = useCallback((id: number) => {
     const item = mediaItems.find((entry) => entry.id === id);
@@ -706,356 +711,475 @@ export function MediaPage() {
   useMediaPageAnimations(pageRef, showIntro, setShowIntro, {
     onSelect: openItem,
     locked: selected !== null,
+    disabled: lite,
   });
 
-  return (
+return (
     <div
       ref={pageRef}
       className="relative overflow-clip bg-brand-ink text-brand-white"
     >
-      {showIntro && (
-        <div
-          data-media-intro-overlay
-          className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-brand-ink text-brand-white"
-          aria-label="Introducing the David Chekwas media universe"
-        >
+      {lite ? (
+        <MediaLite items={mediaItems} onSelect={openItem} />
+      ) : (
+        <>
+          {showIntro && (
+            <div
+              data-media-intro-overlay
+              className="fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-brand-ink text-brand-white"
+              aria-label="Introducing the David Chekwas media universe"
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+              >
+                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(214,168,75,0.15),transparent_48%)]" />
+                <div className="absolute left-1/2 top-1/2 size-[min(90vw,900px)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand-gold/15" />
+                <div className="absolute left-1/2 top-1/2 size-[min(65vw,650px)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.07]" />
+                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_10%,#080808_100%)]" />
+              </div>
+
+              <div data-media-intro-scene className="absolute inset-0">
+                {mediaItems.map((item) => (
+                  <article
+                    key={item.id}
+                    data-media-intro-card
+                    className="absolute left-1/2 top-1/2 aspect-square w-[clamp(64px,11vw,128px)] overflow-hidden rounded-full border border-white/15 bg-brand-charcoal"
+                    style={{ boxShadow: planetGlow(item.category) }}
+                  >
+                    <img
+                      src={item.image}
+                      alt=""
+                      className="h-full w-full object-cover"
+                      loading="eager"
+                      draggable={false}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-full"
+                      style={{ background: SPHERE_SHADING }}
+                    />
+                  </article>
+                ))}
+              </div>
+
+              <div className="pointer-events-none relative z-10 px-6 text-center">
+                <p
+                  data-media-intro-kicker
+                  className="mb-7 text-[9px] font-semibold tracking-[0.3em] text-brand-gold sm:text-[10px]"
+                >
+                  DAVID CHEKWAS / MEDIA UNIVERSE
+                </p>
+
+                <h1
+                  data-media-intro-title
+                  className="font-display text-[clamp(2.6rem,9vw,8rem)] font-semibold leading-[0.86] tracking-[-0.085em]"
+                >
+                  EVERY STORY
+                  <span className="mt-3 block font-editorial font-normal italic text-brand-gold">
+                    is a universe.
+                  </span>
+                </h1>
+
+                <p className="mt-9 text-[8px] tracking-[0.25em] text-white/35 sm:text-[9px]">
+                  ENTER THE CONVERSATION
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Custom cursor: a gold dot that becomes a ring with a verb over a planet.
+              Only shown on devices with a real mouse (the hook controls visibility). */}
           <div
+            data-media-cursor
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
+            className="pointer-events-none fixed left-0 top-0 z-[130] opacity-0"
           >
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(214,168,75,0.15),transparent_48%)]" />
-            <div className="absolute left-1/2 top-1/2 size-[min(90vw,900px)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand-gold/15" />
-            <div className="absolute left-1/2 top-1/2 size-[min(65vw,650px)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.07]" />
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_10%,#080808_100%)]" />
+            <div
+              data-media-cursor-ring
+              className="absolute left-0 top-0 flex size-[88px] items-center justify-center rounded-full border border-brand-gold bg-brand-gold backdrop-blur-sm"
+            >
+              <span
+                data-media-cursor-verb
+                className="pl-[0.22em] text-[9px] font-semibold tracking-[0.22em] text-white opacity-0"
+              />
+            </div>
           </div>
 
-          <div data-media-intro-scene className="absolute inset-0">
-            {mediaItems.map((item) => (
-              <article
-                key={item.id}
-                data-media-intro-card
-                className="absolute left-1/2 top-1/2 aspect-square w-[clamp(64px,11vw,128px)] overflow-hidden rounded-full border border-white/15 bg-brand-charcoal"
-                style={{ boxShadow: planetGlow(item.category) }}
+          <main
+            data-media-universe
+            aria-label="David Chekwas media universe"
+            aria-hidden={showIntro}
+            className={`transition-opacity duration-700 ${
+              showIntro ? "opacity-0" : "opacity-100"
+            }`}
+          >
+            <section
+              data-media-scroll-track
+              className="relative h-[520vh] bg-brand-ink motion-reduce:h-auto md:h-[680vh]"
+            >
+              <div
+                data-media-stage
+                className="sticky top-0 isolate flex h-svh min-h-[560px] items-center justify-center overflow-hidden bg-brand-ink motion-reduce:relative motion-reduce:h-auto motion-reduce:min-h-screen motion-reduce:py-20"
+              >
+                {/* Space atmosphere */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-hidden"
+                >
+                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,rgba(214,168,75,0.13),transparent_43%)]" />
+                  {/* Far stars: finer, slower zoom. Oversized so edges never show. */}
+                  <div
+                    data-media-stars-far
+                    className="absolute -inset-[40%] opacity-[0.1] [background-image:radial-gradient(rgba(255,255,255,0.7)_0.5px,transparent_0.5px)] [background-size:23px_23px]"
+                  />
+                  {/* Near stars: larger, faster zoom and rotation. */}
+                  <div
+                    data-media-stars
+                    className="absolute -inset-[60%] opacity-[0.16] [background-image:radial-gradient(rgba(255,255,255,0.6)_0.7px,transparent_0.7px)] [background-size:42px_42px]"
+                  />
+                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_20%,#080808_100%)]" />
+                </div>
+
+                {/* Concentric orbital paths */}
+                <div
+                  data-media-orbits
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[min(94vw,1000px)] -translate-x-1/2 -translate-y-1/2 motion-reduce:hidden"
+                >
+                  <div className="absolute inset-[2%] rounded-full border border-brand-gold/[0.16]" />
+                  <div className="absolute inset-[13%] rounded-full border border-white/[0.09]" />
+                  <div className="absolute inset-[25%] rounded-full border border-white/[0.07]" />
+                  <div className="absolute inset-[37%] rounded-full border border-brand-gold/[0.12]" />
+                  <div className="absolute inset-[48%] rounded-full border border-white/[0.06]" />
+                </div>
+
+                {/* Spiral arms: the tracks the planets ride on (path data is set by the hook) */}
+                <svg
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-[5] h-full w-full motion-reduce:hidden"
+                >
+                  <path
+                    data-media-spiral-path
+                    fill="none"
+                    stroke="rgba(214,168,75,0.3)"
+                    strokeWidth="1"
+                    strokeDasharray="2 9"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    data-media-spiral-path
+                    fill="none"
+                    stroke="rgba(255,255,255,0.16)"
+                    strokeWidth="1"
+                    strokeDasharray="2 9"
+                    strokeLinecap="round"
+                  />
+                </svg>
+
+                {/* Central focal point */}
+                <div
+                  data-media-core
+                  className="pointer-events-none absolute left-1/2 top-1/2 z-10 w-[84%] max-w-xl -translate-x-1/2 -translate-y-1/2 text-center"
+                >
+                  <div className="mx-auto mb-6 size-2 rounded-full bg-brand-gold shadow-[0_0_30px_rgba(214,168,75,0.8)]" />
+
+                  <p className="mb-4 text-[8px] font-semibold tracking-[0.3em] text-brand-gold sm:text-[10px]">
+                    BEYOND THE STAGE
+                  </p>
+
+                  <h2 className="font-display text-[clamp(2.2rem,6vw,6rem)] font-semibold leading-[0.88] tracking-[-0.085em]">
+                    A UNIVERSE
+                    <span className="mt-2 block font-editorial font-normal italic text-brand-gold">
+                      of perspectives.
+                    </span>
+                  </h2>
+
+                  <p className="mx-auto mt-6 max-w-sm text-[10px] leading-6 text-white/40 sm:text-xs">
+                    Conversations, ideas and moments that move beyond the room.
+                  </p>
+                </div>
+
+                {/* Each media item is a planet riding a spiral arm toward the camera */}
+                <div
+                  data-media-vortex
+                  className="absolute inset-0 z-20 motion-reduce:hidden"
+                >
+                  {mediaItems.map((item) => {
+                    const tint = PLANET_TINT[item.category];
+
+                    return (
+                      <article
+                        key={item.id}
+                        data-media-orbit-card
+                        data-media-id={item.id}
+                        data-media-number={item.number}
+                        data-media-verb={VERB[item.category]}
+                        className="absolute left-1/2 top-1/2 aspect-square w-[clamp(84px,20vw,164px)] opacity-0 will-change-transform"
+                      >
+                        {/* Extra glow that grows on hover */}
+                        <div
+                          data-media-planet-halo
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -inset-[22%] rounded-full opacity-0"
+                          style={{
+                            background: `radial-gradient(circle, rgba(${tint},0.38), transparent 66%)`,
+                          }}
+                        />
+
+                        {/* The sphere. Hover scales and dims this layer; scroll owns the outer one. */}
+                        <div
+                          data-media-planet-body
+                          className="relative h-full w-full"
+                        >
+                          <div
+                            className="relative h-full w-full overflow-hidden rounded-full border border-white/10 bg-brand-charcoal"
+                            style={{ boxShadow: planetGlow(item.category) }}
+                          >
+                            {/* Oversized surface that drifts sideways so the planet seems to turn */}
+                            <img
+                              data-media-planet-surface
+                              src={item.image}
+                              alt={item.imageAlt}
+                              className="absolute -left-[35%] top-0 h-full w-[170%] max-w-none object-cover"
+                              loading="eager"
+                              decoding="async"
+                              draggable={false}
+                            />
+                            {/* Light and shadow that make the image read as a sphere */}
+                            <div
+                              aria-hidden="true"
+                              className="absolute inset-0 rounded-full"
+                              style={{ background: SPHERE_SHADING }}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Orbit ring that draws itself on hover */}
+                        <svg
+                          data-media-planet-ring
+                          aria-hidden="true"
+                          viewBox="0 0 100 100"
+                          className="pointer-events-none absolute left-[-9%] top-[-9%] h-[118%] w-[118%] -rotate-90 overflow-visible"
+                        >
+                          <circle
+                            cx="50"
+                            cy="50"
+                            r="49"
+                            fill="none"
+                            stroke={`rgb(${tint})`}
+                            strokeWidth="0.8"
+                            strokeLinecap="round"
+                            pathLength={1}
+                            strokeDasharray="1 2"
+                            strokeDashoffset={1}
+                          />
+                        </svg>
+
+                        {/* Title appears when the planet is close, or immediately on hover */}
+                        <div
+                          data-media-planet-label
+                          className="pointer-events-none absolute left-1/2 top-full mt-3 w-[150%] -translate-x-1/2 text-center opacity-0"
+                        >
+                          <p
+                            className="text-[6px] font-semibold tracking-[0.14em]"
+                            style={{ color: `rgb(${tint})` }}
+                          >
+                            {item.category.toUpperCase()} / {item.number}
+                          </p>
+                          <h3 className="mt-1 font-display text-[9px] font-semibold leading-tight tracking-[-0.02em] text-white sm:text-[11px]">
+                            {item.title}
+                          </h3>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                {/* Static layout for reduced-motion preferences */}
+                <div
+                  data-media-reduced-grid
+                  className="relative z-30 mx-auto hidden w-full max-w-6xl grid-cols-1 gap-5 px-5 motion-reduce:grid sm:grid-cols-2 lg:grid-cols-3"
+                >
+                  {mediaItems.map((item) => (
+                    <article
+                      key={item.id}
+                      className="overflow-hidden border border-white/10 bg-brand-charcoal"
+                    >
+                      <img
+                        src={item.image}
+                        alt={item.imageAlt}
+                        className="aspect-[1.4/1] w-full object-cover"
+                        loading="lazy"
+                      />
+                      <div className="p-5">
+                        <p className="text-[8px] font-semibold tracking-[0.18em] text-brand-gold">
+                          {item.category.toUpperCase()} / {item.number}
+                        </p>
+                        <h3 className="mt-3 font-display text-lg font-semibold">
+                          {item.title}
+                        </h3>
+                        <p className="mt-2 text-xs leading-6 text-white/50">
+                          {item.description}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setSelected(item)}
+                          className="mt-4 text-[9px] font-semibold tracking-[0.22em] text-brand-gold"
+                        >
+                          {VERB[item.category]}
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+
+                {/* Screen-edge details */}
+                <div className="pointer-events-none absolute inset-x-5 bottom-6 z-[110] flex items-end justify-between sm:inset-x-10 sm:bottom-10">
+                  <div>
+                    <p className="text-[8px] font-semibold tracking-[0.22em] text-brand-gold">
+                      DAVID CHEKWAS
+                    </p>
+                    <p className="mt-2 text-[8px] tracking-[0.16em] text-white/35">
+                      VIDEO · PODCAST · PRESS
+                    </p>
+                  </div>
+
+                  <div className="text-right">
+                    <p className="text-[8px] font-semibold tracking-[0.2em] text-white/50">
+                      SCROLL TO ORBIT
+                    </p>
+                    <p
+                      data-media-counter
+                      className="mt-2 text-[8px] tracking-[0.16em] text-white/30"
+                    >
+                      01 — 06
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[120] h-px bg-white/10">
+                  <div
+                    data-media-scroll-progress
+                    className="h-full origin-left scale-x-0 bg-brand-gold"
+                  />
+                </div>
+              </div>
+            </section>
+          </main>
+        </>
+      )}
+
+      {selected && <MediaDetail item={selected} onClose={closeItem} />}
+    </div>
+  );
+}
+
+/** Phones and tablets: a plain list of round planets. No scroll-linked animation. */
+function MediaLite({
+  items,
+  onSelect,
+}: {
+  items: MediaItem[];
+  onSelect: (id: number) => void;
+}) {
+  const rootRef = useRef<HTMLElement>(null);
+
+  // One light observer fades each planet in once.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const targets = Array.from(root.querySelectorAll<HTMLElement>("[data-lite-item]"));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const el = entry.target as HTMLElement;
+          el.style.opacity = "1";
+          el.style.transform = "none";
+          observer.unobserve(el);
+        });
+      },
+      { threshold: 0.15 },
+    );
+
+    targets.forEach((el) => {
+      el.style.opacity = "0";
+      el.style.transform = "translateY(22px)";
+      el.style.transition = "opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1)";
+      observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <main
+      ref={rootRef}
+      aria-label="David Chekwas media universe"
+      className="bg-brand-ink"
+    >
+      <section className="px-5 pb-14 pt-28 sm:px-10">
+        <p className="mb-5 text-[10px] font-semibold tracking-[0.3em] text-brand-gold">
+          BEYOND THE STAGE
+        </p>
+        <h1 className="font-display text-[clamp(2.6rem,11vw,5rem)] font-semibold leading-[0.9] tracking-[-0.07em]">
+          A UNIVERSE
+          <span className="mt-1 block font-editorial font-normal italic text-brand-gold">
+            of perspectives.
+          </span>
+        </h1>
+        <p className="mt-6 max-w-sm text-sm leading-7 text-white/50">
+          Conversations, ideas and moments that move beyond the room.
+        </p>
+      </section>
+
+      <ul className="grid gap-x-8 gap-y-12 px-5 pb-28 sm:grid-cols-2 sm:px-10">
+        {items.map((item) => (
+          <li key={item.id} data-lite-item>
+            <button
+              type="button"
+              onClick={() => onSelect(item.id)}
+              className="flex w-full items-center gap-5 text-left"
+            >
+              <span
+                className="relative block size-28 shrink-0 overflow-hidden rounded-full border border-white/10 bg-brand-charcoal sm:size-32"
+                style={{ boxShadow: `0 0 28px rgba(${PLANET_TINT[item.category]},0.25)` }}
               >
                 <img
                   src={item.image}
-                  alt=""
-                  className="h-full w-full object-cover"
-                  loading="eager"
+                  alt={item.imageAlt}
+                  loading="lazy"
+                  decoding="async"
                   draggable={false}
+                  className="h-full w-full object-cover"
                 />
-                <div
+                <span
                   aria-hidden="true"
                   className="absolute inset-0 rounded-full"
                   style={{ background: SPHERE_SHADING }}
                 />
-              </article>
-            ))}
-          </div>
-
-          <div className="pointer-events-none relative z-10 px-6 text-center">
-            <p
-              data-media-intro-kicker
-              className="mb-7 text-[9px] font-semibold tracking-[0.3em] text-brand-gold sm:text-[10px]"
-            >
-              DAVID CHEKWAS / MEDIA UNIVERSE
-            </p>
-
-            <h1
-              data-media-intro-title
-              className="font-display text-[clamp(2.6rem,9vw,8rem)] font-semibold leading-[0.86] tracking-[-0.085em]"
-            >
-              EVERY STORY
-              <span className="mt-3 block font-editorial font-normal italic text-brand-gold">
-                is a universe.
               </span>
-            </h1>
 
-            <p className="mt-9 text-[8px] tracking-[0.25em] text-white/35 sm:text-[9px]">
-              ENTER THE CONVERSATION
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Custom cursor: a gold dot that becomes a ring with a verb over a planet.
-          Only shown on devices with a real mouse (the hook controls visibility). */}
-      <div
-        data-media-cursor
-        aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-[130] opacity-0"
-      >
-        <div
-          data-media-cursor-ring
-          className="absolute left-0 top-0 flex size-[88px] items-center justify-center rounded-full border border-brand-gold bg-brand-gold backdrop-blur-sm"
-        >
-          <span
-            data-media-cursor-verb
-            className="pl-[0.22em] text-[9px] font-semibold tracking-[0.22em] text-white opacity-0"
-          />
-        </div>
-      </div>
-
-      <main
-        data-media-universe
-        aria-label="David Chekwas media universe"
-        aria-hidden={showIntro}
-        className={`transition-opacity duration-700 ${
-          showIntro ? "opacity-0" : "opacity-100"
-        }`}
-      >
-        <section
-          data-media-scroll-track
-          className="relative h-[520vh] bg-brand-ink motion-reduce:h-auto md:h-[680vh]"
-        >
-          <div
-            data-media-stage
-            className="sticky top-0 isolate flex h-svh min-h-[560px] items-center justify-center overflow-hidden bg-brand-ink motion-reduce:relative motion-reduce:h-auto motion-reduce:min-h-screen motion-reduce:py-20"
-          >
-            {/* Space atmosphere */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 overflow-hidden"
-            >
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_50%,rgba(214,168,75,0.13),transparent_43%)]" />
-              {/* Far stars: finer, slower zoom. Oversized so edges never show. */}
-              <div
-                data-media-stars-far
-                className="absolute -inset-[40%] opacity-[0.1] [background-image:radial-gradient(rgba(255,255,255,0.7)_0.5px,transparent_0.5px)] [background-size:23px_23px]"
-              />
-              {/* Near stars: larger, faster zoom and rotation. */}
-              <div
-                data-media-stars
-                className="absolute -inset-[60%] opacity-[0.16] [background-image:radial-gradient(rgba(255,255,255,0.6)_0.7px,transparent_0.7px)] [background-size:42px_42px]"
-              />
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_20%,#080808_100%)]" />
-            </div>
-
-            {/* Concentric orbital paths */}
-            <div
-              data-media-orbits
-              aria-hidden="true"
-              className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[min(94vw,1000px)] -translate-x-1/2 -translate-y-1/2 motion-reduce:hidden"
-            >
-              <div className="absolute inset-[2%] rounded-full border border-brand-gold/[0.16]" />
-              <div className="absolute inset-[13%] rounded-full border border-white/[0.09]" />
-              <div className="absolute inset-[25%] rounded-full border border-white/[0.07]" />
-              <div className="absolute inset-[37%] rounded-full border border-brand-gold/[0.12]" />
-              <div className="absolute inset-[48%] rounded-full border border-white/[0.06]" />
-            </div>
-
-            {/* Spiral arms: the tracks the planets ride on (path data is set by the hook) */}
-            <svg
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-[5] h-full w-full motion-reduce:hidden"
-            >
-              <path
-                data-media-spiral-path
-                fill="none"
-                stroke="rgba(214,168,75,0.3)"
-                strokeWidth="1"
-                strokeDasharray="2 9"
-                strokeLinecap="round"
-              />
-              <path
-                data-media-spiral-path
-                fill="none"
-                stroke="rgba(255,255,255,0.16)"
-                strokeWidth="1"
-                strokeDasharray="2 9"
-                strokeLinecap="round"
-              />
-            </svg>
-
-            {/* Central focal point */}
-            <div
-              data-media-core
-              className="pointer-events-none absolute left-1/2 top-1/2 z-10 w-[84%] max-w-xl -translate-x-1/2 -translate-y-1/2 text-center"
-            >
-              <div className="mx-auto mb-6 size-2 rounded-full bg-brand-gold shadow-[0_0_30px_rgba(214,168,75,0.8)]" />
-
-              <p className="mb-4 text-[8px] font-semibold tracking-[0.3em] text-brand-gold sm:text-[10px]">
-                BEYOND THE STAGE
-              </p>
-
-              <h2 className="font-display text-[clamp(2.2rem,6vw,6rem)] font-semibold leading-[0.88] tracking-[-0.085em]">
-                A UNIVERSE
-                <span className="mt-2 block font-editorial font-normal italic text-brand-gold">
-                  of perspectives.
+              <span className="min-w-0">
+                <span
+                  className="block text-[9px] font-semibold tracking-[0.2em]"
+                  style={{ color: `rgb(${PLANET_TINT[item.category]})` }}
+                >
+                  {item.category.toUpperCase()} / {item.number}
                 </span>
-              </h2>
-
-              <p className="mx-auto mt-6 max-w-sm text-[10px] leading-6 text-white/40 sm:text-xs">
-                Conversations, ideas and moments that move beyond the room.
-              </p>
-            </div>
-
-            {/* Each media item is a planet riding a spiral arm toward the camera */}
-            <div
-              data-media-vortex
-              className="absolute inset-0 z-20 motion-reduce:hidden"
-            >
-              {mediaItems.map((item) => {
-                const tint = PLANET_TINT[item.category];
-
-                return (
-                  <article
-                    key={item.id}
-                    data-media-orbit-card
-                    data-media-id={item.id}
-                    data-media-number={item.number}
-                    data-media-verb={VERB[item.category]}
-                    className="absolute left-1/2 top-1/2 aspect-square w-[clamp(84px,20vw,164px)] opacity-0 will-change-transform"
-                  >
-                    {/* Extra glow that grows on hover */}
-                    <div
-                      data-media-planet-halo
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -inset-[22%] rounded-full opacity-0"
-                      style={{
-                        background: `radial-gradient(circle, rgba(${tint},0.38), transparent 66%)`,
-                      }}
-                    />
-
-                    {/* The sphere. Hover scales and dims this layer; scroll owns the outer one. */}
-                    <div data-media-planet-body className="relative h-full w-full">
-                      <div
-                        className="relative h-full w-full overflow-hidden rounded-full border border-white/10 bg-brand-charcoal"
-                        style={{ boxShadow: planetGlow(item.category) }}
-                      >
-                        {/* Oversized surface that drifts sideways so the planet seems to turn */}
-                        <img
-                          data-media-planet-surface
-                          src={item.image}
-                          alt={item.imageAlt}
-                          className="absolute -left-[35%] top-0 h-full w-[170%] max-w-none object-cover"
-                          loading="eager"
-                          decoding="async"
-                          draggable={false}
-                        />
-                        {/* Light and shadow that make the image read as a sphere */}
-                        <div
-                          aria-hidden="true"
-                          className="absolute inset-0 rounded-full"
-                          style={{ background: SPHERE_SHADING }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Orbit ring that draws itself on hover */}
-                    <svg
-                      data-media-planet-ring
-                      aria-hidden="true"
-                      viewBox="0 0 100 100"
-                      className="pointer-events-none absolute left-[-9%] top-[-9%] h-[118%] w-[118%] -rotate-90 overflow-visible"
-                    >
-                      <circle
-                        cx="50"
-                        cy="50"
-                        r="49"
-                        fill="none"
-                        stroke={`rgb(${tint})`}
-                        strokeWidth="0.8"
-                        strokeLinecap="round"
-                        pathLength={1}
-                        strokeDasharray="1 2"
-                        strokeDashoffset={1}
-                      />
-                    </svg>
-
-                    {/* Title appears when the planet is close, or immediately on hover */}
-                    <div
-                      data-media-planet-label
-                      className="pointer-events-none absolute left-1/2 top-full mt-3 w-[150%] -translate-x-1/2 text-center opacity-0"
-                    >
-                      <p
-                        className="text-[6px] font-semibold tracking-[0.14em]"
-                        style={{ color: `rgb(${tint})` }}
-                      >
-                        {item.category.toUpperCase()} / {item.number}
-                      </p>
-                      <h3 className="mt-1 font-display text-[9px] font-semibold leading-tight tracking-[-0.02em] text-white sm:text-[11px]">
-                        {item.title}
-                      </h3>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-
-            {/* Static layout for reduced-motion preferences */}
-            <div
-              data-media-reduced-grid
-              className="relative z-30 mx-auto hidden w-full max-w-6xl grid-cols-1 gap-5 px-5 motion-reduce:grid sm:grid-cols-2 lg:grid-cols-3"
-            >
-              {mediaItems.map((item) => (
-                <article
-                  key={item.id}
-                  className="overflow-hidden border border-white/10 bg-brand-charcoal"
-                >
-                  <img
-                    src={item.image}
-                    alt={item.imageAlt}
-                    className="aspect-[1.4/1] w-full object-cover"
-                    loading="lazy"
-                  />
-                  <div className="p-5">
-                    <p className="text-[8px] font-semibold tracking-[0.18em] text-brand-gold">
-                      {item.category.toUpperCase()} / {item.number}
-                    </p>
-                    <h3 className="mt-3 font-display text-lg font-semibold">
-                      {item.title}
-                    </h3>
-                    <p className="mt-2 text-xs leading-6 text-white/50">
-                      {item.description}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setSelected(item)}
-                      className="mt-4 text-[9px] font-semibold tracking-[0.22em] text-brand-gold"
-                    >
-                      {VERB[item.category]}
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-
-            {/* Screen-edge details */}
-            <div className="pointer-events-none absolute inset-x-5 bottom-6 z-[110] flex items-end justify-between sm:inset-x-10 sm:bottom-10">
-              <div>
-                <p className="text-[8px] font-semibold tracking-[0.22em] text-brand-gold">
-                  DAVID CHEKWAS
-                </p>
-                <p className="mt-2 text-[8px] tracking-[0.16em] text-white/35">
-                  VIDEO · PODCAST · PRESS
-                </p>
-              </div>
-
-              <div className="text-right">
-                <p className="text-[8px] font-semibold tracking-[0.2em] text-white/50">
-                  SCROLL TO ORBIT
-                </p>
-                <p
-                  data-media-counter
-                  className="mt-2 text-[8px] tracking-[0.16em] text-white/30"
-                >
-                  01 — 06
-                </p>
-              </div>
-            </div>
-
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[120] h-px bg-white/10">
-              <div
-                data-media-scroll-progress
-                className="h-full origin-left scale-x-0 bg-brand-gold"
-              />
-            </div>
-          </div>
-        </section>
-      </main>
-
-      {selected && <MediaDetail item={selected} onClose={closeItem} />}
-    </div>
+                <span className="mt-2 block font-display text-lg font-semibold leading-tight tracking-[-0.03em] text-white">
+                  {item.title}
+                </span>
+                <span className="mt-3 block text-[9px] font-semibold tracking-[0.22em] text-white/45">
+                  {VERB[item.category]}
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </main>
   );
 }

@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { SpeakingHero } from "../components/speaking/SpeakingHero";
+import { SpeakingPerspective } from "../components/speaking/SpeakingPerspective";
 import { SpeakingTopics } from "../components/speaking/SpeakingTopics";
 import { SpeakingDoorway } from "../components/speaking/SpeakingDoorway";
 import { SpeakingFormats } from "../components/speaking/SpeakingFormats";
@@ -20,12 +21,13 @@ export function SpeakingPage() {
   });
 
   return (
-    <main ref={pageRef}>
+    <main ref={pageRef} className="overflow-x-clip">
       <SpeakingHero
         heroRef={heroRef}
         spotlightRef={spotlightRef}
         heroVideoRef={heroVideoRef}
       />
+      <SpeakingPerspective />
       <SpeakingTopics />
       <SpeakingDoorway />
       <SpeakingFormats />
