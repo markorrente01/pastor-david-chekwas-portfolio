@@ -2,986 +2,466 @@ import { useLayoutEffect, type RefObject } from "react";
 import { gsap, ScrollTrigger } from "../../../shared/animations/gsap";
 
 export function useAboutPageAnimations(
-  pageRef: RefObject<HTMLDivElement | null>,
+  pageRef: RefObject<HTMLElement | null>,
+  lite: boolean,
 ) {
   useLayoutEffect(() => {
     const page = pageRef.current;
-
     if (!page) return;
 
-    const context = gsap.context(() => {
-      const media = gsap.matchMedia();
+    const cleanups: Array<() => void> = [];
+    const q = <T extends Element>(selector: string) => page.querySelector<T>(selector);
+    const all = <T extends Element>(selector: string) =>
+      gsap.utils.toArray<T>(selector, page);
 
-      // Shared page choreography.
-      media.add("(prefers-reduced-motion: no-preference)", () => {
-        const heroLines = page.querySelectorAll<HTMLElement>(
-          "[data-about-hero-line]",
+    /* ============ PHONES AND TABLETS: no GSAP, one light observer ============ */
+    if (lite) {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      if (!reduced) {
+        const targets = all<HTMLElement>(
+          "[data-ab-hero-line], [data-ab-hero-copy], [data-ab-portrait], [data-ab-reveal], [data-ab-heading], [data-ab-scrub], [data-ab-lite], [data-ab-discipline], [data-ab-belief], [data-ab-closing-line]",
         );
 
-        if (heroLines.length) {
-          gsap.fromTo(
-            Array.from(heroLines),
-            {
-              yPercent: 115,
-              rotate: 3,
-              opacity: 0,
-            },
-            {
-              yPercent: 0,
-              rotate: 0,
-              opacity: 1,
-              duration: 1.25,
-              stagger: 0.15,
-              ease: "power4.out",
-              delay: 0.12,
-            },
-          );
-        }
-
-        const heroImage = page.querySelector<HTMLElement>(
-          "[data-about-hero-image]",
-        );
-
-        if (heroImage) {
-          gsap.fromTo(
-            heroImage,
-            {
-              clipPath: "inset(12% 12% 12% 12%)",
-              scale: 1.08,
-            },
-            {
-              clipPath: "inset(0% 0% 0% 0%)",
-              scale: 1,
-              duration: 1.5,
-              ease: "power3.inOut",
-              delay: 0.25,
-            },
-          );
-        }
-
-        // Desktop portrait: subtle inverse mouse movement and 3D tilt.
-        const heroPortrait = heroImage?.querySelector<HTMLImageElement>("img");
-
-        if (
-          heroImage &&
-          heroPortrait &&
-          window.matchMedia("(hover: hover) and (pointer: fine)").matches
-        ) {
-          gsap.set(heroPortrait, {
-            transformPerspective: 1100,
-            transformOrigin: "center center",
-            scale: 1.05,
-          });
-
-          const handlePortraitMove = (event: PointerEvent) => {
-            if (event.pointerType !== "mouse") return;
-
-            const bounds = heroImage.getBoundingClientRect();
-
-            if (!bounds.width || !bounds.height) return;
-
-            const pointerX =
-              ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
-
-            const pointerY =
-              ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
-
-            gsap.to(heroPortrait, {
-              x: -pointerX * 13,
-              y: -pointerY * 13,
-              rotateY: -pointerX * 2.2,
-              rotateX: pointerY * 2.2,
-              duration: 0.65,
-              ease: "power3.out",
-              overwrite: "auto",
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              const el = entry.target as HTMLElement;
+              el.style.opacity = "1";
+              el.style.transform = "none";
+              observer.unobserve(el);
             });
-          };
-
-          const resetPortrait = () => {
-            gsap.to(heroPortrait, {
-              x: 0,
-              y: 0,
-              rotateX: 0,
-              rotateY: 0,
-              duration: 0.85,
-              ease: "power3.out",
-              overwrite: "auto",
-            });
-          };
-
-          heroImage.addEventListener("pointermove", handlePortraitMove);
-          heroImage.addEventListener("pointerleave", resetPortrait);
-
-          // Remove listeners when the animation context is reverted.
-          const removePortraitListeners = () => {
-            heroImage.removeEventListener("pointermove", handlePortraitMove);
-            heroImage.removeEventListener("pointerleave", resetPortrait);
-          };
-
-          gsap.delayedCall(0, () => {
-            // The listeners are also removed by the enclosing GSAP context.
-          });
-
-          // Register cleanup with the current GSAP context.
-          gsap.context(() => {
-            return removePortraitListeners;
-          }, heroImage);
-        }
-
-        page
-          .querySelectorAll<HTMLElement>("[data-about-heading]")
-          .forEach((heading) => {
-            gsap.fromTo(
-              heading,
-              {
-                y: 55,
-                opacity: 0,
-                clipPath: "inset(0 0 100% 0)",
-              },
-              {
-                y: 0,
-                opacity: 1,
-                clipPath: "inset(0 0 0% 0)",
-                duration: 1,
-                ease: "power4.out",
-                scrollTrigger: {
-                  trigger: heading,
-                  start: "top 84%",
-                  once: true,
-                },
-              },
-            );
-          });
-
-        page
-          .querySelectorAll<HTMLElement>("[data-about-reveal]")
-          .forEach((element) => {
-            gsap.fromTo(
-              element,
-              {
-                y: 40,
-                opacity: 0,
-              },
-              {
-                y: 0,
-                opacity: 1,
-                duration: 0.9,
-                ease: "power3.out",
-                scrollTrigger: {
-                  trigger: element,
-                  start: "top 86%",
-                  once: true,
-                },
-              },
-            );
-          });
-
-        const closingLines = page.querySelectorAll<HTMLElement>(
-          "[data-about-closing-line]",
+          },
+          { threshold: 0.1, rootMargin: "0px 0px -6% 0px" },
         );
 
-        if (closingLines.length) {
-          gsap.fromTo(
-            Array.from(closingLines),
-            {
-              yPercent: 110,
-              rotate: 2,
-              opacity: 0,
-            },
-            {
-              yPercent: 0,
-              rotate: 0,
-              opacity: 1,
-              duration: 1.05,
-              stagger: 0.15,
-              ease: "power4.out",
-              scrollTrigger: {
-                trigger: closingLines[0].closest("section"),
-                start: "top 78%",
-                once: true,
-              },
-            },
-          );
-        }
-        // PERSONAL INTRODUCTION: editorial reveal choreography.
-        const introSection = page.querySelector<HTMLElement>(
-          "[data-about-intro]",
-        );
-
-        if (introSection) {
-          const introAside = introSection.querySelector<HTMLElement>(
-            "[data-about-intro-aside]",
-          );
-
-          const introHeading = introSection.querySelector<HTMLElement>(
-            "[data-about-intro-heading]",
-          );
-
-          const introCopy = gsap.utils.toArray<HTMLElement>(
-            introSection.querySelectorAll("[data-about-intro-copy]"),
-          );
-
-          const introValues = introSection.querySelector<HTMLElement>(
-            "[data-about-intro-values]",
-          );
-
-          if (introAside) {
-            gsap.fromTo(
-              introAside,
-              { y: 45, opacity: 0 },
-              {
-                y: 0,
-                opacity: 1,
-                duration: 1,
-                ease: "power3.out",
-                scrollTrigger: {
-                  trigger: introSection,
-                  start: "top 75%",
-                  once: true,
-                },
-              },
-            );
-          }
-
-          if (introHeading) {
-            gsap.fromTo(
-              introHeading,
-              {
-                y: 65,
-                opacity: 0,
-                clipPath: "inset(0 0 18% 0)",
-              },
-              {
-                y: 0,
-                opacity: 1,
-                clipPath: "inset(0 0 0% 0)",
-                duration: 1.15,
-                ease: "power4.out",
-                scrollTrigger: {
-                  trigger: introHeading,
-                  start: "top 82%",
-                  once: true,
-                },
-              },
-            );
-          }
-
-          if (introCopy.length) {
-            gsap.fromTo(
-              introCopy,
-              { y: 35, opacity: 0 },
-              {
-                y: 0,
-                opacity: 1,
-                duration: 0.85,
-                stagger: 0.16,
-                ease: "power3.out",
-                scrollTrigger: {
-                  trigger: introCopy[0],
-                  start: "top 88%",
-                  once: true,
-                },
-              },
-            );
-          }
-
-          if (introValues) {
-            gsap.fromTo(
-              introValues,
-              { y: 20, opacity: 0 },
-              {
-                y: 0,
-                opacity: 1,
-                duration: 0.8,
-                ease: "power3.out",
-                scrollTrigger: {
-                  trigger: introValues,
-                  start: "top 92%",
-                  once: true,
-                },
-              },
-            );
-          }
-        }
-
-        // PROFESSIONAL IDENTITY: stagger each discipline into view.
-        const disciplineRows = gsap.utils.toArray<HTMLElement>(
-          page.querySelectorAll("[data-about-discipline]"),
-        );
-
-        disciplineRows.forEach((row) => {
-          const title = row.querySelector<HTMLElement>(
-            "[data-about-discipline-title]",
-          );
-
-          gsap.fromTo(
-            row,
-            { y: 45, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.85,
-              ease: "power3.out",
-              scrollTrigger: {
-                trigger: row,
-                start: "top 88%",
-                once: true,
-              },
-            },
-          );
-
-          if (title) {
-            gsap.fromTo(
-              title,
-              { x: -18 },
-              {
-                x: 0,
-                duration: 0.8,
-                ease: "power3.out",
-                scrollTrigger: {
-                  trigger: row,
-                  start: "top 88%",
-                  once: true,
-                },
-              },
-            );
-          }
+        targets.forEach((el) => {
+          el.style.opacity = "0";
+          el.style.transform = "translateY(22px)";
+          el.style.transition =
+            "opacity 0.8s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1)";
+          observer.observe(el);
         });
 
-        // PERSONAL PHILOSOPHY: reveal the orbit, then activate its rings.
-        const philosophy = page.querySelector<HTMLElement>(
-          "[data-about-philosophy]",
+        cleanups.push(() => {
+          observer.disconnect();
+          targets.forEach((el) => {
+            el.style.opacity = "";
+            el.style.transform = "";
+            el.style.transition = "";
+          });
+        });
+      }
+
+      return () => cleanups.forEach((fn) => fn());
+    }
+
+    /* ================================ DESKTOP ================================ */
+    const context = gsap.context(() => {
+      const canHover = window.matchMedia("(hover: hover)").matches;
+
+      /* ---------------------------------- Hero ---------------------------------- */
+      const hero = q<HTMLElement>("[data-ab-hero]");
+      const heroLines = all("[data-ab-hero-line]");
+      const rings = all<HTMLElement>("[data-ab-ring]");
+
+      gsap.set(heroLines, { yPercent: 115 });
+      gsap.set(["[data-ab-hero-copy]"], { autoAlpha: 0, y: 26 });
+      gsap.set("[data-ab-portrait-frame]", {
+        clipPath: "inset(14% 14% 14% 14%)",
+        autoAlpha: 0,
+      });
+      gsap.set(rings, { scale: 0.8, autoAlpha: 0 });
+
+      gsap
+        .timeline({ defaults: { ease: "power4.out" }, delay: 0.1 })
+        .to(heroLines, { yPercent: 0, duration: 1.2, stagger: 0.14 }, 0)
+        .to("[data-ab-hero-copy]", { autoAlpha: 1, y: 0, duration: 0.9 }, 0.7)
+        .to(
+          "[data-ab-portrait-frame]",
+          { clipPath: "inset(0% 0% 0% 0%)", autoAlpha: 1, duration: 1.4, ease: "power3.inOut" },
+          0.25,
+        )
+        .to(rings, { scale: 1, autoAlpha: 1, duration: 1.6, stagger: 0.12, ease: "power3.out" }, 0.5);
+
+      const ringLoops = rings.map((ring, index) =>
+        gsap.to(ring, {
+          rotation: index % 2 === 0 ? 360 : -360,
+          duration: 70 + index * 20,
+          repeat: -1,
+          ease: "none",
+        }),
+      );
+
+      if (hero) {
+        ScrollTrigger.create({
+          trigger: hero,
+          start: "top bottom",
+          end: "bottom top",
+          onToggle: (self) =>
+            ringLoops.forEach((loop) => (self.isActive ? loop.play() : loop.pause())),
+        });
+      }
+
+      // Portrait drifts slightly opposite to the cursor.
+      const portrait = q<HTMLElement>("[data-ab-portrait]");
+      const portraitImg = q<HTMLElement>("[data-ab-portrait-img]");
+
+      if (canHover && portrait && portraitImg) {
+        gsap.set(portraitImg, { scale: 1.06 });
+        const moveX = gsap.quickTo(portraitImg, "x", { duration: 0.8, ease: "power3.out" });
+        const moveY = gsap.quickTo(portraitImg, "y", { duration: 0.8, ease: "power3.out" });
+
+        const onMove = (event: PointerEvent) => {
+          const rect = portrait.getBoundingClientRect();
+          moveX(-((event.clientX - rect.left) / rect.width - 0.5) * 16);
+          moveY(-((event.clientY - rect.top) / rect.height - 0.5) * 12);
+        };
+        const onLeave = () => {
+          moveX(0);
+          moveY(0);
+        };
+
+        portrait.addEventListener("pointermove", onMove);
+        portrait.addEventListener("pointerleave", onLeave);
+        cleanups.push(() => {
+          portrait.removeEventListener("pointermove", onMove);
+          portrait.removeEventListener("pointerleave", onLeave);
+        });
+      }
+
+      /* ------------------------------- Shared reveals ------------------------------- */
+      all<HTMLElement>("[data-ab-heading]").forEach((heading) => {
+        gsap.fromTo(
+          heading.querySelectorAll("[data-ab-line]"),
+          { yPercent: 110 },
+          {
+            yPercent: 0,
+            duration: 1.1,
+            stagger: 0.12,
+            ease: "power4.out",
+            scrollTrigger: { trigger: heading, start: "top 86%", once: true },
+          },
+        );
+      });
+
+      all<HTMLElement>("[data-ab-reveal]").forEach((element) => {
+        gsap.fromTo(
+          element,
+          { y: 40, autoAlpha: 0 },
+          {
+            y: 0,
+            autoAlpha: 1,
+            duration: 0.9,
+            ease: "power3.out",
+            scrollTrigger: { trigger: element, start: "top 90%", once: true },
+          },
+        );
+      });
+
+      all<HTMLElement>("[data-ab-scrub]").forEach((block) => {
+        gsap.fromTo(
+          block.querySelectorAll("[data-ab-word]"),
+          { opacity: 0.14 },
+          {
+            opacity: 1,
+            ease: "none",
+            stagger: 0.12,
+            scrollTrigger: {
+              trigger: block,
+              start: "top 80%",
+              end: "bottom 55%",
+              scrub: true,
+            },
+          },
+        );
+      });
+
+      /* -------------------------------- Timeline stage -------------------------------- */
+      const stage = q<HTMLElement>("[data-ab-stage]");
+      const copies = all<HTMLElement>("[data-ab-copy]");
+      const visuals = all<HTMLElement>("[data-ab-visual]");
+      const markers = all<HTMLButtonElement>("[data-ab-marker]");
+      const yearEl = q<HTMLElement>("[data-ab-year]");
+      const bar = q<HTMLElement>("[data-ab-bar]");
+      const count = copies.length;
+
+      if (stage && count > 1 && visuals.length === count) {
+        const years = copies.map((copy) => copy.dataset.year ?? "");
+        let active = 0;
+        let transition: gsap.core.Timeline | null = null;
+
+        const go = (next: number) => {
+          if (next === active) return;
+
+          const prev = active;
+          const dir = next > prev ? 1 : -1;
+          active = next;
+
+          transition?.kill();
+
+          // Anything that is neither leaving nor arriving is hidden.
+          copies.forEach((el, i) => {
+            if (i !== prev && i !== next) gsap.set(el, { autoAlpha: 0 });
+          });
+          visuals.forEach((el, i) => {
+            if (i !== prev && i !== next) gsap.set(el, { autoAlpha: 0 });
+          });
+
+          const frame = visuals[next].querySelector("[data-ab-frame]");
+          const photo = visuals[next].querySelector("img");
+
+          transition = gsap.timeline({ defaults: { ease: "power3.out" } });
+
+          transition
+            // Leaving
+            .to(copies[prev].children, { y: -24 * dir, autoAlpha: 0, duration: 0.3, stagger: 0.03, ease: "power2.in" }, 0)
+            .set(copies[prev], { autoAlpha: 0 }, 0.4)
+            .to(visuals[prev], { autoAlpha: 0, duration: 0.35, ease: "power2.in" }, 0)
+            // Arriving
+            .set(copies[next], { autoAlpha: 1 }, 0.2)
+            .fromTo(
+              copies[next].children,
+              { y: 36 * dir, autoAlpha: 0 },
+              { y: 0, autoAlpha: 1, duration: 0.7, stagger: 0.08 },
+              0.25,
+            )
+            .set(visuals[next], { autoAlpha: 1 }, 0.15)
+            .fromTo(
+              frame,
+              { clipPath: dir > 0 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)" },
+              { clipPath: "inset(0% 0% 0% 0%)", duration: 0.9, ease: "power3.inOut" },
+              0.15,
+            )
+            .fromTo(photo, { scale: 1.3 }, { scale: 1, duration: 1.2, ease: "power2.out" }, 0.15);
+
+          // The year rolls like an odometer.
+          if (yearEl) {
+            transition
+              .to(yearEl, { yPercent: -35 * dir, autoAlpha: 0, duration: 0.3, ease: "power2.in" }, 0)
+              .add(() => {
+                yearEl.textContent = years[next];
+              }, 0.3)
+              .fromTo(
+                yearEl,
+                { yPercent: 35 * dir, autoAlpha: 0 },
+                { yPercent: 0, autoAlpha: 1, duration: 0.6 },
+                0.3,
+              );
+          }
+
+          markers.forEach((marker, i) => {
+            if (i === next) marker.setAttribute("aria-current", "step");
+            else marker.removeAttribute("aria-current");
+          });
+          copies.forEach((copy, i) => copy.setAttribute("aria-hidden", String(i !== next)));
+        };
+
+        const stageTrigger = ScrollTrigger.create({
+          trigger: stage,
+          start: "top top",
+          end: () => `+=${(count - 1) * Math.round(window.innerHeight * 0.85)}`,
+          pin: true,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+          snap: {
+            snapTo: 1 / (count - 1),
+            duration: { min: 0.25, max: 0.7 },
+            delay: 0.08,
+            ease: "power2.inOut",
+          },
+          onUpdate: (self) => {
+            if (bar) gsap.set(bar, { scaleX: self.progress });
+            go(Math.round(self.progress * (count - 1)));
+          },
+        });
+
+        // Clicking a year scrolls to that chapter.
+        markers.forEach((marker, index) => {
+          const onClick = () => {
+            const target =
+              stageTrigger.start +
+              (stageTrigger.end - stageTrigger.start) * (index / (count - 1));
+            window.scrollTo({ top: target, behavior: "smooth" });
+          };
+          marker.addEventListener("click", onClick);
+          cleanups.push(() => marker.removeEventListener("click", onClick));
+        });
+      }
+
+      /* ---------------------------------- Roles ---------------------------------- */
+      const roleList = q<HTMLElement>("[data-ab-roles]");
+      const roles = all<HTMLElement>("[data-ab-discipline]");
+
+      if (roleList && roles.length) {
+        let entered = false;
+
+        gsap.fromTo(
+          roles,
+          { y: 40, autoAlpha: 0 },
+          {
+            y: 0,
+            autoAlpha: 1,
+            duration: 0.85,
+            stagger: 0.1,
+            ease: "power3.out",
+            scrollTrigger: { trigger: roleList, start: "top 85%", once: true },
+            onComplete: () => {
+              entered = true;
+            },
+          },
         );
 
-        if (philosophy) {
-          const orbit = philosophy.querySelector<HTMLElement>(
-            "[data-about-orbit]",
-          );
-
-          const rings = gsap.utils.toArray<HTMLElement>(
-            philosophy.querySelectorAll("[data-about-orbit-ring]"),
-          );
-
-          const kicker = philosophy.querySelector<HTMLElement>(
-            "[data-about-philosophy-kicker]",
-          );
-
-          const heading = philosophy.querySelector<HTMLElement>(
-            "[data-about-philosophy-heading]",
-          );
-
-          const beliefs = gsap.utils.toArray<HTMLElement>(
-            philosophy.querySelectorAll("[data-about-belief]"),
-          );
-
-          if (orbit) {
-            // Continuous breathing motion while the philosophy section is visible.
-            gsap.fromTo(
-              orbit,
-              {
-                scale: 0.965,
-                rotation: -2,
-                autoAlpha: 0.85,
-              },
-              {
-                scale: 1.035,
-                rotation: 2,
-                autoAlpha: 1,
-                duration: 8,
-                repeat: -1,
-                yoyo: true,
-                ease: "sine.inOut",
-                scrollTrigger: {
-                  trigger: philosophy,
-                  start: "top bottom",
-                  end: "bottom top",
-                  toggleActions: "play pause resume pause",
-                  invalidateOnRefresh: true,
-                },
-              },
-            );
-          }
-
-          if (kicker) {
-            gsap.fromTo(
-              kicker,
-              { y: 18, autoAlpha: 0 },
-              {
-                y: 0,
-                autoAlpha: 1,
-                duration: 0.8,
-                ease: "power3.out",
-                scrollTrigger: {
-                  trigger: philosophy,
-                  start: "top 72%",
-                  once: true,
-                },
-              },
-            );
-          }
-
-          if (heading) {
-            gsap.fromTo(
-              heading,
-              {
-                y: 60,
-                autoAlpha: 0,
-                clipPath: "inset(0 0 15% 0)",
-              },
-              {
-                y: 0,
-                autoAlpha: 1,
-                clipPath: "inset(0 0 0% 0)",
-                duration: 1.1,
-                ease: "power4.out",
-                scrollTrigger: {
-                  trigger: heading,
-                  start: "top 82%",
-                  once: true,
-                },
-              },
-            );
-          }
-
-          if (beliefs.length) {
-            gsap.fromTo(
-              beliefs,
-              { y: 35, autoAlpha: 0 },
-              {
-                y: 0,
-                autoAlpha: 1,
-                duration: 0.9,
-                stagger: 0.16,
-                ease: "power3.out",
-                scrollTrigger: {
-                  trigger: beliefs[0],
-                  start: "top 88%",
-                  once: true,
-                },
-              },
-            );
-          }
-
-          if (rings.length) {
-            gsap.to(rings, {
-              rotation: (index: number) =>
-                index % 2 === 0 ? 360 : -360,
-              duration: (index: number) => 55 + index * 12,
-              repeat: -1,
-              ease: "none",
-              scrollTrigger: {
-                trigger: philosophy,
-                start: "top bottom",
-                end: "bottom top",
-                toggleActions: "play pause resume pause",
-              },
+        if (canHover) {
+          roles.forEach((row) => {
+            const onEnter = () => {
+              if (!entered) return;
+              gsap.to(roles.filter((other) => other !== row), {
+                autoAlpha: 0.4,
+                duration: 0.3,
+                overwrite: "auto",
+              });
+              gsap.to(row, { autoAlpha: 1, duration: 0.3, overwrite: "auto" });
+            };
+            const onLeave = () => {
+              if (!entered) return;
+              gsap.to(roles, { autoAlpha: 1, duration: 0.3, overwrite: "auto" });
+            };
+            row.addEventListener("mouseenter", onEnter);
+            row.addEventListener("mouseleave", onLeave);
+            cleanups.push(() => {
+              row.removeEventListener("mouseenter", onEnter);
+              row.removeEventListener("mouseleave", onLeave);
             });
-          }
+          });
         }
+      }
 
-        // CLOSING: slow background rotation and a deliberate CTA entrance.
-        const closingSection = page.querySelector<HTMLElement>(
-          "[data-about-closing-orbit]",
+      /* -------------------------------- Philosophy -------------------------------- */
+      const philosophy = q<HTMLElement>("[data-ab-philosophy]");
+      if (philosophy) {
+        const orbitRings = all<HTMLElement>("[data-ab-orbit-ring]");
+
+        gsap.fromTo(
+          orbitRings,
+          { scale: 0.85, autoAlpha: 0 },
+          {
+            scale: 1,
+            autoAlpha: 1,
+            duration: 1.6,
+            stagger: 0.12,
+            ease: "power3.out",
+            scrollTrigger: { trigger: philosophy, start: "top 70%", once: true },
+          },
         );
 
-        if (closingSection) {
-          gsap.to(closingSection, {
+        const loops = orbitRings.map((ring, index) =>
+          gsap.to(ring, {
+            rotation: index % 2 === 0 ? 360 : -360,
+            duration: 60 + index * 14,
+            repeat: -1,
+            ease: "none",
+            paused: true,
+          }),
+        );
+        ScrollTrigger.create({
+          trigger: philosophy,
+          start: "top bottom",
+          end: "bottom top",
+          onToggle: (self) =>
+            loops.forEach((loop) => (self.isActive ? loop.play() : loop.pause())),
+        });
+
+        gsap.fromTo(
+          all("[data-ab-belief]"),
+          { y: 35, autoAlpha: 0 },
+          {
+            y: 0,
+            autoAlpha: 1,
+            duration: 0.9,
+            stagger: 0.14,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: "[data-ab-belief]",
+              start: "top 88%",
+              once: true,
+            },
+          },
+        );
+      }
+
+      /* ---------------------------------- Closing ---------------------------------- */
+      const closing = q<HTMLElement>("[data-ab-closing]");
+      if (closing) {
+        gsap.fromTo(
+          all("[data-ab-closing-line]"),
+          { yPercent: 110 },
+          {
+            yPercent: 0,
+            duration: 1.15,
+            stagger: 0.14,
+            ease: "power4.out",
+            scrollTrigger: { trigger: closing, start: "top 72%", once: true },
+          },
+        );
+
+        const orbit = q<HTMLElement>("[data-ab-closing-orbit]");
+        if (orbit) {
+          const spin = gsap.to(orbit, {
             rotation: 360,
             duration: 100,
             repeat: -1,
             ease: "none",
-            scrollTrigger: {
-              trigger: closingSection,
-              start: "top bottom",
-              toggleActions: "play pause resume pause",
-            },
+            paused: true,
+          });
+          ScrollTrigger.create({
+            trigger: closing,
+            start: "top bottom",
+            end: "bottom top",
+            onToggle: (self) => (self.isActive ? spin.play() : spin.pause()),
           });
         }
 
-        const closingCopy = page.querySelector<HTMLElement>(
-          "[data-about-closing-copy]",
-        );
+        // Magnetic button: leans toward the cursor, springs back on leave.
+        const zone = q<HTMLElement>("[data-ab-magnet-zone]");
+        const magnet = q<HTMLElement>("[data-ab-magnet]");
 
-        const closingAction = page.querySelector<HTMLElement>(
-          "[data-about-closing-action]",
-        );
+        if (canHover && zone && magnet) {
+          const xTo = gsap.quickTo(magnet, "x", { duration: 0.6, ease: "power3.out" });
+          const yTo = gsap.quickTo(magnet, "y", { duration: 0.6, ease: "power3.out" });
 
-        if (closingCopy) {
-          gsap.fromTo(
-            closingCopy,
-            { y: 25, autoAlpha: 0 },
-            {
-              y: 0,
-              autoAlpha: 1,
-              duration: 0.9,
-              ease: "power3.out",
-              scrollTrigger: {
-                trigger: closingCopy,
-                start: "top 88%",
-                once: true,
-              },
-            },
-          );
-        }
-
-        if (closingAction) {
-          gsap.fromTo(
-            closingAction,
-            { y: 25, scale: 0.96, autoAlpha: 0 },
-            {
-              y: 0,
-              scale: 1,
-              autoAlpha: 1,
-              duration: 0.9,
-              ease: "back.out(1.4)",
-              scrollTrigger: {
-                trigger: closingAction,
-                start: "top 92%",
-                once: true,
-              },
-            },
-          );
-        }
-
-      });
-
-      // DESKTOP: PINNED, SCROLL-CONTROLLED CHAPTER SEQUENCE.
-      media.add(
-        "(min-width: 1024px) and (prefers-reduced-motion: no-preference)",
-        () => {
-          const stage = page.querySelector<HTMLElement>(
-            "[data-about-story-stage]",
-          );
-
-          if (!stage) return;
-
-          const panels = gsap.utils.toArray<HTMLElement>(
-            stage.querySelectorAll("[data-story-panel]"),
-          );
-
-          const markers = gsap.utils.toArray<HTMLButtonElement>(
-            stage.querySelectorAll<HTMLButtonElement>("[data-story-marker]"),
-          );
-
-          const progress = stage.querySelector<HTMLElement>(
-            "[data-story-progress]",
-          );
-
-          const currentCounter = stage.querySelector<HTMLElement>(
-            "[data-story-current]",
-          );
-
-          if (!panels.length) return;
-
-          // Establish a deterministic starting state.
-          gsap.set(panels, {
-            autoAlpha: 0,
-            yPercent: 5,
-            scale: 0.985,
-          });
-
-          gsap.set(panels[0], {
-            autoAlpha: 1,
-            yPercent: 0,
-            scale: 1,
-          });
-
-          panels.forEach((panel, index) => {
-            panel.setAttribute("aria-hidden", index === 0 ? "false" : "true");
-          });
-
-          markers.forEach((marker, index) => {
-            marker.classList.toggle("is-active", index === 0);
-
-            if (index === 0) {
-              marker.setAttribute("aria-current", "step");
-            } else {
-              marker.removeAttribute("aria-current");
-            }
-          });
-
-          if (progress) {
-            gsap.set(progress, {
-              scaleY: 0,
-              transformOrigin: "top",
-            });
-          }
-
-          const firstImage = panels[0].querySelector<HTMLElement>(
-            "[data-story-image-frame]",
-          );
-
-          const firstCopy = panels[0].querySelector<HTMLElement>(
-            "[data-story-copy]",
-          );
-
-          const firstPhoto = panels[0].querySelector<HTMLElement>(
-            "[data-story-image]",
-          );
-
-          const sequence = gsap.timeline({
-            defaults: {
-              ease: "power3.out",
-            },
-            scrollTrigger: {
-              trigger: stage,
-              start: "top top",
-              end: () =>
-                `+=${window.innerHeight * (panels.length - 1)}`,
-              pin: true,
-              pinSpacing: true,
-              scrub: 1,
-              anticipatePin: 1,
-              invalidateOnRefresh: true,
-              onUpdate: (self) => {
-                const activeIndex = Math.min(
-                  panels.length - 1,
-                  Math.round(self.progress * (panels.length - 1)),
-                );
-
-                markers.forEach((marker, index) => {
-                  const isActive = index === activeIndex;
-
-                  marker.classList.toggle("is-active", isActive);
-
-                  if (isActive) {
-                    marker.setAttribute("aria-current", "step");
-                  } else {
-                    marker.removeAttribute("aria-current");
-                  }
-                });
-
-                panels.forEach((panel, index) => {
-                  panel.setAttribute(
-                    "aria-hidden",
-                    index === activeIndex ? "false" : "true",
-                  );
-                });
-
-                if (currentCounter) {
-                  currentCounter.textContent = String(
-                    activeIndex + 1,
-                  ).padStart(2, "0");
-                }
-              },
-            },
-          });
-
-          if (progress) {
-            sequence.to(
-              progress,
-              {
-                scaleY: 1,
-                duration: panels.length - 1,
-                ease: "none",
-              },
-              0,
-            );
-          }
-
-          if (firstImage) {
-            sequence.fromTo(
-              firstImage,
-              {
-                clipPath: "inset(12% 8% 12% 8%)",
-              },
-              {
-                clipPath: "inset(0% 0% 0% 0%)",
-                duration: 0.8,
-                ease: "power3.inOut",
-              },
-              0,
-            );
-          }
-
-          if (firstPhoto) {
-            sequence.fromTo(
-              firstPhoto,
-              {
-                scale: 1.2,
-                xPercent: 4,
-              },
-              {
-                scale: 1,
-                xPercent: 0,
-                duration: 1,
-                ease: "power2.out",
-              },
-              0,
-            );
-          }
-
-          if (firstCopy) {
-            sequence.fromTo(
-              firstCopy,
-              {
-                y: 45,
-                opacity: 0,
-              },
-              {
-                y: 0,
-                opacity: 1,
-                duration: 0.75,
-                ease: "power3.out",
-              },
-              0,
-            );
-          }
-
-          // Each chapter transitions into the next.
-          for (let index = 1; index < panels.length; index += 1) {
-            const previous = panels[index - 1];
-            const next = panels[index];
-            const position = index - 1;
-
-            const previousCopy = previous.querySelector<HTMLElement>(
-              "[data-story-copy]",
-            );
-
-            const previousImage = previous.querySelector<HTMLElement>(
-              "[data-story-image-frame]",
-            );
-
-            const nextCopy = next.querySelector<HTMLElement>(
-              "[data-story-copy]",
-            );
-
-            const nextImage = next.querySelector<HTMLElement>(
-              "[data-story-image-frame]",
-            );
-
-            const nextPhoto = next.querySelector<HTMLElement>(
-              "[data-story-image]",
-            );
-
-            sequence.to(
-              previous,
-              {
-                autoAlpha: 0,
-                yPercent: -5,
-                scale: 0.975,
-                duration: 0.55,
-                ease: "power2.inOut",
-              },
-              position,
-            );
-
-            if (previousCopy) {
-              sequence.to(
-                previousCopy,
-                {
-                  y: -32,
-                  opacity: 0,
-                  duration: 0.42,
-                  ease: "power2.in",
-                },
-                position,
-              );
-            }
-
-            if (previousImage) {
-              sequence.to(
-                previousImage,
-                {
-                  scale: 0.94,
-                  clipPath: "inset(5% 5% 5% 5%)",
-                  duration: 0.55,
-                  ease: "power2.inOut",
-                },
-                position,
-              );
-            }
-
-            sequence.fromTo(
-              next,
-              {
-                autoAlpha: 0,
-                yPercent: 6,
-                scale: 1.015,
-              },
-              {
-                autoAlpha: 1,
-                yPercent: 0,
-                scale: 1,
-                duration: 0.7,
-                ease: "power3.out",
-              },
-              position + 0.22,
-            );
-
-            if (nextCopy) {
-              sequence.fromTo(
-                nextCopy,
-                {
-                  y: 65,
-                  opacity: 0,
-                  clipPath: "inset(0 0 14% 0)",
-                },
-                {
-                  y: 0,
-                  opacity: 1,
-                  clipPath: "inset(0 0 0% 0)",
-                  duration: 0.65,
-                  ease: "power4.out",
-                },
-                position + 0.28,
-              );
-            }
-
-            if (nextImage) {
-              sequence.fromTo(
-                nextImage,
-                {
-                  clipPath: "inset(12% 0 12% 0)",
-                },
-                {
-                  clipPath: "inset(0% 0 0% 0)",
-                  duration: 0.8,
-                  ease: "power3.inOut",
-                },
-                position + 0.2,
-              );
-            }
-
-            if (nextPhoto) {
-              sequence.fromTo(
-                nextPhoto,
-                {
-                  scale: 1.2,
-                  xPercent: index % 2 === 0 ? -5 : 5,
-                  rotate: index % 2 === 0 ? -1.2 : 1.2,
-                },
-                {
-                  scale: 1,
-                  xPercent: 0,
-                  rotate: 0,
-                  duration: 1,
-                  ease: "power2.out",
-                },
-                position + 0.2,
-              );
-            }
-          }
-
-          // Clicking a marker navigates to its exact chapter position.
-          const markerHandlers = markers.map((marker) => {
-            const handleClick = () => {
-              const index = Number(marker.dataset.storyIndex);
-              const trigger = sequence.scrollTrigger;
-
-              if (
-                !trigger ||
-                !Number.isInteger(index) ||
-                index < 0 ||
-                index >= panels.length
-              ) {
-                return;
-              }
-
-              const chapterProgress =
-                panels.length > 1 ? index / (panels.length - 1) : 0;
-
-              const targetScroll =
-                trigger.start +
-                (trigger.end - trigger.start) * chapterProgress;
-
-              window.scrollTo({
-                top: targetScroll,
-                behavior: "smooth",
-              });
-            };
-
-            marker.addEventListener("click", handleClick);
-
-            return () => {
-              marker.removeEventListener("click", handleClick);
-            };
-          });
-
-          return () => {
-            markerHandlers.forEach((removeHandler) => removeHandler());
-            sequence.scrollTrigger?.kill();
-            sequence.kill();
+          const onMove = (event: MouseEvent) => {
+            const rect = magnet.getBoundingClientRect();
+            const restX = rect.left - Number(gsap.getProperty(magnet, "x"));
+            const restY = rect.top - Number(gsap.getProperty(magnet, "y"));
+            xTo((event.clientX - (restX + rect.width / 2)) * 0.3);
+            yTo((event.clientY - (restY + rect.height / 2)) * 0.3);
           };
-        },
-      );
+          const onLeave = () => {
+            xTo(0);
+            yTo(0);
+          };
 
-      // MOBILE: NATURAL FLOW WITH IMAGE PARALLAX.
-      media.add(
-        "(max-width: 1023px) and (prefers-reduced-motion: no-preference)",
-        () => {
-          const chapters = gsap.utils.toArray<HTMLElement>(
-            page.querySelectorAll("[data-mobile-chapter]"),
-          );
-
-          chapters.forEach((chapter) => {
-            const copy = chapter.querySelector<HTMLElement>(
-              "[data-mobile-copy]",
-            );
-
-            const image = chapter.querySelector<HTMLElement>(
-              "[data-mobile-image] img",
-            );
-
-            if (copy) {
-              gsap.fromTo(
-                copy,
-                {
-                  y: 45,
-                  opacity: 0,
-                },
-                {
-                  y: 0,
-                  opacity: 1,
-                  duration: 0.9,
-                  ease: "power3.out",
-                  scrollTrigger: {
-                    trigger: chapter,
-                    start: "top 78%",
-                    once: true,
-                  },
-                },
-              );
-            }
-
-            if (image) {
-              gsap.fromTo(
-                image,
-                {
-                  scale: 1.14,
-                  yPercent: -4,
-                },
-                {
-                  scale: 1,
-                  yPercent: 4,
-                  ease: "none",
-                  scrollTrigger: {
-                    trigger: chapter,
-                    start: "top bottom",
-                    end: "bottom top",
-                    scrub: 0.7,
-                  },
-                },
-              );
-            }
+          zone.addEventListener("mousemove", onMove);
+          zone.addEventListener("mouseleave", onLeave);
+          cleanups.push(() => {
+            zone.removeEventListener("mousemove", onMove);
+            zone.removeEventListener("mouseleave", onLeave);
           });
-        },
-      );
+        }
+      }
 
-      // Refresh measurements after layout and media have settled.
+      // Images load after the first layout, which shifts the pin. Recalculate once they settle.
       const refresh = () => ScrollTrigger.refresh();
-
       requestAnimationFrame(refresh);
       window.addEventListener("load", refresh, { once: true });
-
-      return () => {
-        window.removeEventListener("load", refresh);
-        media.revert();
-      };
+      cleanups.push(() => window.removeEventListener("load", refresh));
     }, page);
 
     return () => {
+      cleanups.forEach((fn) => fn());
       context.revert();
     };
-  }, [pageRef]);
+  }, [pageRef, lite]);
 }
