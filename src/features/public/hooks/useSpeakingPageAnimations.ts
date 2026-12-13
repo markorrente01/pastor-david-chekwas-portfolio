@@ -35,7 +35,7 @@ export function useSpeakingPageAnimations({
     media.add(
       {
         motion: "(prefers-reduced-motion: no-preference)",
-        // Wide screens: the doorway pins while it opens
+        // Wide screens: the Perspective and doorway sections pin while they play
         desktop: "(prefers-reduced-motion: no-preference) and (min-width: 768px)",
         // Desktop with a real mouse: cursor effects and hover states
         fine:
@@ -68,10 +68,7 @@ export function useSpeakingPageAnimations({
           rotateX: -70,
           transformOrigin: "50% 100%",
         });
-        gsap.set(all("[data-speaking-hero-lower], [data-speaking-hero-lower]"), {
-          autoAlpha: 0,
-          y: 20,
-        });
+        gsap.set("[data-speaking-hero-lower]", { autoAlpha: 0, y: 20 });
         gsap.set("[data-speaking-atmosphere]", { autoAlpha: 0 });
         gsap.set(orbits, { autoAlpha: 0, scale: 0.85 });
         if (video) gsap.set(video, { scale: 1.12, transformOrigin: "50% 50%" });
@@ -79,7 +76,6 @@ export function useSpeakingPageAnimations({
         gsap
           .timeline({ defaults: { ease: "power4.out" }, delay: 0.15 })
           .to("[data-speaking-atmosphere]", { autoAlpha: 1, duration: 1.8, ease: "power2.out" }, 0)
-          .to("[data-speaking-hero-lower]", { autoAlpha: 1, y: 0, duration: 0.8 }, 0.1)
           .to("[data-speaking-hero-line]", { yPercent: 0, duration: 1.15 }, 0.2)
           .to(thinkLetters, { yPercent: 0, rotateX: 0, duration: 1.1, stagger: 0.08 }, 0.45)
           .to("[data-speaking-hero-final]", { yPercent: 0, duration: 1.2, ease: "power3.out" }, 1.0)
@@ -220,7 +216,7 @@ export function useSpeakingPageAnimations({
           );
         });
 
-                /* ============================== PERSPECTIVE ============================== */
+        /* ============================== PERSPECTIVE ============================== */
         const perspective = q<HTMLElement>("[data-speaking-perspective]");
 
         if (perspective) {
@@ -268,16 +264,19 @@ export function useSpeakingPageAnimations({
             );
 
           if (desktop) {
-            // The rest is scrubbed while the section is pinned.
+            // Distance each buzzword travels as it is swept away, measured from the centre
+            // of the section (so it stays correct wherever the page is scrolled).
             const sweep = (axis: "x" | "y") => (_: number, el: Element) => {
+              const box = perspective.getBoundingClientRect();
               const rect = el.getBoundingClientRect();
-              const centre =
-                axis === "x" ? window.innerWidth / 2 : window.innerHeight / 2;
-              const position =
-                axis === "x" ? rect.left + rect.width / 2 : rect.top + rect.height / 2;
-              return (position - centre) * 0.85;
+              const offset =
+                axis === "x"
+                  ? rect.left - box.left + rect.width / 2 - box.width / 2
+                  : rect.top - box.top + rect.height / 2 - box.height / 2;
+              return offset * 0.85;
             };
 
+            // The rest is scrubbed while the section is pinned.
             const tl = gsap.timeline({
               defaults: { ease: "none" },
               scrollTrigger: {
@@ -294,8 +293,9 @@ export function useSpeakingPageAnimations({
             // 1. The noise builds, then the line strikes it out and the buzzwords are swept away.
             tl.to(words, { scale: 1.12, duration: 0.18 }, 0)
               .to(strike, { scaleX: 1, duration: 0.18, ease: "power2.inOut" }, 0.14)
-              .to(
+              .fromTo(
                 words,
+                { x: 0, y: 0, scale: 1.12, autoAlpha: 1 },
                 {
                   x: sweep("x"),
                   y: sweep("y"),
@@ -303,6 +303,7 @@ export function useSpeakingPageAnimations({
                   autoAlpha: 0,
                   duration: 0.3,
                   ease: "power3.in",
+                  immediateRender: false,
                 },
                 0.3,
               );
@@ -485,7 +486,7 @@ export function useSpeakingPageAnimations({
           const lines = all<HTMLElement>("[data-doorway-line]");
 
           if (frame && left && right && light) {
-           gsap.set(frame, { clipPath: "inset(13% 28% 13% 28%)", scale: 0.92 });
+            gsap.set(frame, { clipPath: "inset(13% 28% 13% 28%)", scale: 0.92 });
             gsap.set(light, { xPercent: -50, autoAlpha: 0, scaleX: 0.1 });
             gsap.set(lines, { yPercent: 115 });
 
@@ -573,7 +574,6 @@ export function useSpeakingPageAnimations({
 
           gsap.set("[data-speaking-cta-kicker]", { autoAlpha: 0, y: 20 });
           gsap.set(all("[data-speaking-cta-line]"), { yPercent: 115 });
-          gsap.set("[data-speaking-cta-note]", { autoAlpha: 0, y: 18 });
           gsap.set("[data-speaking-cta-action]", { autoAlpha: 0, y: 30, scale: 0.94 });
           gsap.set(ctaOrbits, { autoAlpha: 0, scale: 0.88 });
 
@@ -589,11 +589,10 @@ export function useSpeakingPageAnimations({
               { yPercent: 0, duration: 1.15, stagger: 0.14, ease: "power4.out" },
               0.25,
             )
-            .to("[data-speaking-cta-note]", { autoAlpha: 1, y: 0, duration: 0.75 }, 0.9)
             .to(
               "[data-speaking-cta-action]",
               { autoAlpha: 1, y: 0, scale: 1, duration: 0.85, ease: "back.out(1.3)" },
-              1.0,
+              0.95,
             );
 
           // Orbits turn only while the closing scene is on screen.

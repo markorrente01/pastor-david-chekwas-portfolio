@@ -8,8 +8,11 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { gsap } from "../../../shared/animations/gsap";
+import {
+  isLiteDevice,
+  useLiteDevice,
+} from "../../../shared/hooks/useLiteDevice";
 import { useMediaPageAnimations } from "../hooks/useMediaPageAnimations";
-import { isLiteDevice, useLiteDevice } from "../../../shared/hooks/useLiteDevice";
 
 type MediaCategory = "Video" | "Reel" | "Podcast" | "Photo" | "Press";
 
@@ -602,17 +605,18 @@ function MediaDetail({
       aria-label={item.title}
       className="fixed inset-0 z-[200] overflow-y-auto"
     >
+      {/* A blurred full-screen backdrop is expensive on phones, so only large screens get it */}
       <div
         data-detail-backdrop
         onClick={onClose}
-        className="fixed inset-0 bg-brand-ink/90 backdrop-blur-xl"
+        className="fixed inset-0 bg-brand-ink/95 lg:bg-brand-ink/90 lg:backdrop-blur-xl"
       />
 
       <button
         ref={closeRef}
         type="button"
         onClick={onClose}
-        className="fixed right-5 top-5 z-20 border border-white/20 bg-brand-ink/60 px-4 py-2 text-[9px] font-semibold tracking-[0.22em] text-white/80 backdrop-blur-md transition-colors hover:border-brand-gold hover:text-brand-gold sm:right-10 sm:top-8"
+        className="fixed right-5 top-5 z-20 border border-white/20 bg-brand-ink/80 px-4 py-2 text-[9px] font-semibold tracking-[0.22em] text-white/80 transition-colors hover:border-brand-gold hover:text-brand-gold sm:right-10 sm:top-8"
       >
         CLOSE
       </button>
@@ -620,9 +624,7 @@ function MediaDetail({
       <div className="flex min-h-full items-center justify-center p-5 sm:p-8">
         <div
           className={`relative z-10 flex w-full flex-col items-center gap-7 py-14 ${
-            isReel
-              ? "max-w-4xl md:flex-row md:gap-14"
-              : "max-w-5xl"
+            isReel ? "max-w-4xl md:flex-row md:gap-14" : "max-w-5xl"
           }`}
         >
           {/* The media itself */}
@@ -689,14 +691,139 @@ function MediaDetail({
 }
 
 /* -------------------------------------------------------------------------- */
+/* Phones and tablets: a plain list of round planets. No scroll-linked motion. */
+/* -------------------------------------------------------------------------- */
+
+function MediaLite({
+  items,
+  onSelect,
+}: {
+  items: MediaItem[];
+  onSelect: (id: number) => void;
+}) {
+  const rootRef = useRef<HTMLElement>(null);
+
+  // One light observer fades each planet in once.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const targets = Array.from(
+      root.querySelectorAll<HTMLElement>("[data-lite-item]"),
+    );
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const el = entry.target as HTMLElement;
+          el.style.opacity = "1";
+          el.style.transform = "none";
+          observer.unobserve(el);
+        });
+      },
+      { threshold: 0.15 },
+    );
+
+    targets.forEach((el) => {
+      el.style.opacity = "0";
+      el.style.transform = "translateY(22px)";
+      el.style.transition =
+        "opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1)";
+      observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <main
+      ref={rootRef}
+      aria-label="David Chekwas media universe"
+      className="bg-brand-ink text-brand-white"
+    >
+      <section className="px-5 pb-14 pt-28 sm:px-10">
+        <p className="mb-5 text-[10px] font-semibold tracking-[0.3em] text-brand-gold">
+          BEYOND THE STAGE
+        </p>
+        <h1 className="font-display text-[clamp(2.6rem,11vw,5rem)] font-semibold leading-[0.9] tracking-[-0.07em]">
+          A UNIVERSE
+          <span className="mt-1 block font-editorial font-normal italic text-brand-gold">
+            of perspectives.
+          </span>
+        </h1>
+        <p className="mt-6 max-w-sm text-sm leading-7 text-white/50">
+          Conversations, ideas and moments that move beyond the room.
+        </p>
+      </section>
+
+      <ul className="grid gap-x-8 gap-y-12 px-5 pb-28 sm:grid-cols-2 sm:px-10">
+        {items.map((item) => (
+          <li key={item.id} data-lite-item>
+            <button
+              type="button"
+              onClick={() => onSelect(item.id)}
+              className="flex w-full items-center gap-5 text-left"
+            >
+              <span
+                className="relative block size-28 shrink-0 overflow-hidden rounded-full border border-white/10 bg-brand-charcoal sm:size-32"
+                style={{
+                  boxShadow: `0 0 28px rgba(${PLANET_TINT[item.category]},0.25)`,
+                }}
+              >
+                <img
+                  src={item.image}
+                  alt={item.imageAlt}
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                  className="h-full w-full object-cover"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full"
+                  style={{ background: SPHERE_SHADING }}
+                />
+              </span>
+
+              <span className="min-w-0">
+                <span
+                  className="block text-[9px] font-semibold tracking-[0.2em]"
+                  style={{ color: `rgb(${PLANET_TINT[item.category]})` }}
+                >
+                  {item.category.toUpperCase()} / {item.number}
+                </span>
+                <span className="mt-2 block font-display text-lg font-semibold leading-tight tracking-[-0.03em] text-white">
+                  {item.title}
+                </span>
+                <span className="mt-3 block text-[9px] font-semibold tracking-[0.22em] text-white/45">
+                  {VERB[item.category]}
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 /* Page                                                                        */
 /* -------------------------------------------------------------------------- */
 
 export function MediaPage() {
   const pageRef = useRef<HTMLDivElement>(null);
   const lite = useLiteDevice();
- const [showIntro, setShowIntro] = useState(() => !isLiteDevice() && shouldPlayMediaIntro());
+
+  // No intro on phones and tablets.
+  const [showIntro, setShowIntro] = useState(
+    () => !isLiteDevice() && shouldPlayMediaIntro(),
+  );
   const [selected, setSelected] = useState<MediaItem | null>(null);
+
   useEffect(() => {
     if (lite) setShowIntro(false);
   }, [lite]);
@@ -714,7 +841,7 @@ export function MediaPage() {
     disabled: lite,
   });
 
-return (
+  return (
     <div
       ref={pageRef}
       className="relative overflow-clip bg-brand-ink text-brand-white"
@@ -816,11 +943,11 @@ return (
           >
             <section
               data-media-scroll-track
-              className="relative h-[520vh] bg-brand-ink motion-reduce:h-auto md:h-[680vh]"
+              className="relative h-[680vh] bg-brand-ink"
             >
               <div
                 data-media-stage
-                className="sticky top-0 isolate flex h-svh min-h-[560px] items-center justify-center overflow-hidden bg-brand-ink motion-reduce:relative motion-reduce:h-auto motion-reduce:min-h-screen motion-reduce:py-20"
+                className="sticky top-0 isolate flex h-svh min-h-[560px] items-center justify-center overflow-hidden bg-brand-ink"
               >
                 {/* Space atmosphere */}
                 <div
@@ -845,7 +972,7 @@ return (
                 <div
                   data-media-orbits
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[min(94vw,1000px)] -translate-x-1/2 -translate-y-1/2 motion-reduce:hidden"
+                  className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[min(94vw,1000px)] -translate-x-1/2 -translate-y-1/2"
                 >
                   <div className="absolute inset-[2%] rounded-full border border-brand-gold/[0.16]" />
                   <div className="absolute inset-[13%] rounded-full border border-white/[0.09]" />
@@ -857,7 +984,7 @@ return (
                 {/* Spiral arms: the tracks the planets ride on (path data is set by the hook) */}
                 <svg
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-[5] h-full w-full motion-reduce:hidden"
+                  className="pointer-events-none absolute inset-0 z-[5] h-full w-full"
                 >
                   <path
                     data-media-spiral-path
@@ -901,10 +1028,7 @@ return (
                 </div>
 
                 {/* Each media item is a planet riding a spiral arm toward the camera */}
-                <div
-                  data-media-vortex
-                  className="absolute inset-0 z-20 motion-reduce:hidden"
-                >
+                <div data-media-vortex className="absolute inset-0 z-20">
                   {mediaItems.map((item) => {
                     const tint = PLANET_TINT[item.category];
 
@@ -996,44 +1120,6 @@ return (
                   })}
                 </div>
 
-                {/* Static layout for reduced-motion preferences */}
-                <div
-                  data-media-reduced-grid
-                  className="relative z-30 mx-auto hidden w-full max-w-6xl grid-cols-1 gap-5 px-5 motion-reduce:grid sm:grid-cols-2 lg:grid-cols-3"
-                >
-                  {mediaItems.map((item) => (
-                    <article
-                      key={item.id}
-                      className="overflow-hidden border border-white/10 bg-brand-charcoal"
-                    >
-                      <img
-                        src={item.image}
-                        alt={item.imageAlt}
-                        className="aspect-[1.4/1] w-full object-cover"
-                        loading="lazy"
-                      />
-                      <div className="p-5">
-                        <p className="text-[8px] font-semibold tracking-[0.18em] text-brand-gold">
-                          {item.category.toUpperCase()} / {item.number}
-                        </p>
-                        <h3 className="mt-3 font-display text-lg font-semibold">
-                          {item.title}
-                        </h3>
-                        <p className="mt-2 text-xs leading-6 text-white/50">
-                          {item.description}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => setSelected(item)}
-                          className="mt-4 text-[9px] font-semibold tracking-[0.22em] text-brand-gold"
-                        >
-                          {VERB[item.category]}
-                        </button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-
                 {/* Screen-edge details */}
                 <div className="pointer-events-none absolute inset-x-5 bottom-6 z-[110] flex items-end justify-between sm:inset-x-10 sm:bottom-10">
                   <div>
@@ -1066,120 +1152,34 @@ return (
                 </div>
               </div>
             </section>
+
+            <section
+              data-media-ending
+              className="relative flex min-h-[65vh] items-center justify-center overflow-hidden bg-brand-ink px-6 py-24 text-center"
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[min(90vw,700px)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-brand-gold/10"
+              />
+
+              <div className="relative z-10">
+                <p className="mb-6 text-[9px] font-semibold tracking-[0.28em] text-brand-gold">
+                  END OF TRANSMISSION
+                </p>
+
+                <h2 className="font-display text-[clamp(2.6rem,7vw,6rem)] font-semibold leading-[0.9] tracking-[-0.075em]">
+                  THE STORY
+                  <span className="mt-2 block font-editorial font-normal italic text-brand-gold">
+                    continues.
+                  </span>
+                </h2>
+              </div>
+            </section>
           </main>
         </>
       )}
 
       {selected && <MediaDetail item={selected} onClose={closeItem} />}
     </div>
-  );
-}
-
-/** Phones and tablets: a plain list of round planets. No scroll-linked animation. */
-function MediaLite({
-  items,
-  onSelect,
-}: {
-  items: MediaItem[];
-  onSelect: (id: number) => void;
-}) {
-  const rootRef = useRef<HTMLElement>(null);
-
-  // One light observer fades each planet in once.
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const targets = Array.from(root.querySelectorAll<HTMLElement>("[data-lite-item]"));
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const el = entry.target as HTMLElement;
-          el.style.opacity = "1";
-          el.style.transform = "none";
-          observer.unobserve(el);
-        });
-      },
-      { threshold: 0.15 },
-    );
-
-    targets.forEach((el) => {
-      el.style.opacity = "0";
-      el.style.transform = "translateY(22px)";
-      el.style.transition = "opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1)";
-      observer.observe(el);
-    });
-
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <main
-      ref={rootRef}
-      aria-label="David Chekwas media universe"
-      className="bg-brand-ink"
-    >
-      <section className="px-5 pb-14 pt-28 sm:px-10">
-        <p className="mb-5 text-[10px] font-semibold tracking-[0.3em] text-brand-gold">
-          BEYOND THE STAGE
-        </p>
-        <h1 className="font-display text-[clamp(2.6rem,11vw,5rem)] font-semibold leading-[0.9] tracking-[-0.07em]">
-          A UNIVERSE
-          <span className="mt-1 block font-editorial font-normal italic text-brand-gold">
-            of perspectives.
-          </span>
-        </h1>
-        <p className="mt-6 max-w-sm text-sm leading-7 text-white/50">
-          Conversations, ideas and moments that move beyond the room.
-        </p>
-      </section>
-
-      <ul className="grid gap-x-8 gap-y-12 px-5 pb-28 sm:grid-cols-2 sm:px-10">
-        {items.map((item) => (
-          <li key={item.id} data-lite-item>
-            <button
-              type="button"
-              onClick={() => onSelect(item.id)}
-              className="flex w-full items-center gap-5 text-left"
-            >
-              <span
-                className="relative block size-28 shrink-0 overflow-hidden rounded-full border border-white/10 bg-brand-charcoal sm:size-32"
-                style={{ boxShadow: `0 0 28px rgba(${PLANET_TINT[item.category]},0.25)` }}
-              >
-                <img
-                  src={item.image}
-                  alt={item.imageAlt}
-                  loading="lazy"
-                  decoding="async"
-                  draggable={false}
-                  className="h-full w-full object-cover"
-                />
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-full"
-                  style={{ background: SPHERE_SHADING }}
-                />
-              </span>
-
-              <span className="min-w-0">
-                <span
-                  className="block text-[9px] font-semibold tracking-[0.2em]"
-                  style={{ color: `rgb(${PLANET_TINT[item.category]})` }}
-                >
-                  {item.category.toUpperCase()} / {item.number}
-                </span>
-                <span className="mt-2 block font-display text-lg font-semibold leading-tight tracking-[-0.03em] text-white">
-                  {item.title}
-                </span>
-                <span className="mt-3 block text-[9px] font-semibold tracking-[0.22em] text-white/45">
-                  {VERB[item.category]}
-                </span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </main>
   );
 }

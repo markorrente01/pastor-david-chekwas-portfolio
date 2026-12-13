@@ -95,12 +95,11 @@ export function SpeakingHero({
 
         <Container
           size="wide"
-          className="relative z-10 flex min-h-[760px] flex-col justify-end gap-16 pb-8 pt-8 sm:min-h-[850px] sm:pb-10 sm:pt-20"
+          className="relative z-10 flex min-h-[760px] flex-col justify-end gap-16 pb-16 pt-16 sm:min-h-[850px] sm:pb-20 sm:pt-40"
         >
-
           <div
             data-speaking-hero-copy
-            className="relative z-10 ml-auto mt-20 w-full max-w-6xl text-right"
+            className="relative z-10 ml-auto w-full max-w-6xl text-right"
           >
             <h1
               aria-label="MAKE THEM THINK differently."
@@ -143,7 +142,7 @@ export function SpeakingHero({
 
           <div
             data-speaking-hero-lower
-            className="mt-20 grid gap-10 border-t border-white/15 pt-8 sm:grid-cols-[1fr_auto] sm:items-end"
+            className="grid gap-10 border-t border-white/15 pt-8 sm:grid-cols-[1fr_auto] sm:items-end"
           >
             <p className="max-w-md text-sm leading-8 text-white/60 sm:text-base">
               Challenging familiar thinking about business, leadership and

@@ -7,35 +7,33 @@ export function SpeakingTopics() {
   return (
     <Section className="relative overflow-hidden bg-[#E9E5DC] py-28 text-[#151513] sm:py-36">
       <Container size="wide">
-        <div className="mb-16 flex flex-col justify-between gap-8 md:mb-20 md:flex-row">
-          <div>
-            <p
-              data-speaking-reveal
-              className="mb-8 flex items-center gap-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8B7046]"
-            >
-              <span className="h-px w-9 bg-current" />
-              The conversation index
-            </p>
+        <div className="mb-16 md:mb-20">
+          <p
+            data-speaking-reveal
+            className="mb-8 flex items-center gap-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8B7046]"
+          >
+            <span className="h-px w-9 bg-current" />
+            The conversation index
+          </p>
 
-            <h2
-              data-speaking-heading
-              className="max-w-4xl text-[clamp(3.2rem,8vw,7.8rem)] font-medium leading-[0.88] tracking-[-0.085em]"
-            >
-              <span className="block overflow-hidden pb-[0.08em]">
-                <span data-speaking-line className="block">
-                  IDEAS THAT
-                </span>
+          <h2
+            data-speaking-heading
+            className="max-w-4xl text-[clamp(3.2rem,8vw,7.8rem)] font-medium leading-[0.88] tracking-[-0.085em]"
+          >
+            <span className="block overflow-hidden pb-[0.08em]">
+              <span data-speaking-line className="block">
+                IDEAS THAT
               </span>
-              <span className="block overflow-hidden pb-[0.08em]">
-                <span
-                  data-speaking-line
-                  className="block font-serif font-normal italic text-[#9B7944]"
-                >
-                  challenge.
-                </span>
+            </span>
+            <span className="block overflow-hidden pb-[0.08em]">
+              <span
+                data-speaking-line
+                className="block font-serif font-normal italic text-[#9B7944]"
+              >
+                challenge.
               </span>
-            </h2>
-          </div>
+            </span>
+          </h2>
         </div>
 
         <div data-speaking-topic-list className="border-t border-[#BDB7AC]">
