@@ -11,7 +11,7 @@ export function AboutTimeline({ lite }: { lite: boolean }) {
       aria-labelledby="about-timeline-heading"
       className="relative bg-[#111111] text-[#F5F2EB]"
     >
-      <div className="mx-auto max-w-[1600px] px-6 pt-28 sm:px-10 sm:pt-36 lg:px-16">
+      <div className="mx-auto max-w-[1600px] px-6 pt-14 sm:px-10 sm:pt-18 lg:px-16">
         <div className="grid gap-8 lg:grid-cols-[1fr_0.8fr] lg:items-end">
           <div>
             <p

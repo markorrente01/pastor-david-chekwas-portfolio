@@ -95,8 +95,16 @@ export function SpeakingHero({
 
         <Container
           size="wide"
-          className="relative z-10 flex min-h-[760px] flex-col justify-end gap-16 pb-16 pt-16 sm:min-h-[850px] sm:pb-20 sm:pt-40"
+          className="relative z-10 flex min-h-[760px] flex-col justify-end gap-16 pb-16 pt-10 sm:min-h-[850px] sm:pb-20 sm:pt-20"
         >
+           <div className="flex items-center justify-between gap-6 border-b border-white/15 pb-3">
+            <span className="text-[10px] uppercase tracking-[0.25em] text-brand-gold">
+              Speaking / 01
+            </span>
+            <span className="text-[10px] uppercase tracking-[0.2em] text-white/45">
+              Based in Africa · Speaking globally
+            </span>
+          </div>
           <div
             data-speaking-hero-copy
             className="relative z-10 ml-auto w-full max-w-6xl text-right"
