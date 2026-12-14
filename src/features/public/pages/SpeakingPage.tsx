@@ -2,7 +2,6 @@ import { useRef } from "react";
 import { SpeakingHero } from "../components/speaking/SpeakingHero";
 import { SpeakingPerspective } from "../components/speaking/SpeakingPerspective";
 import { SpeakingTopics } from "../components/speaking/SpeakingTopics";
-import { SpeakingDoorway } from "../components/speaking/SpeakingDoorway";
 import { SpeakingFormats } from "../components/speaking/SpeakingFormats";
 import { SpeakingCTA } from "../components/speaking/SpeakingCTA";
 import { useSpeakingPageAnimations } from "../hooks/useSpeakingPageAnimations";
@@ -29,7 +28,6 @@ export function SpeakingPage() {
       />
       <SpeakingPerspective />
       <SpeakingTopics />
-      <SpeakingDoorway />
       <SpeakingFormats />
       <SpeakingCTA />
     </main>

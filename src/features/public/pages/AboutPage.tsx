@@ -68,7 +68,7 @@ export default function AboutPage() {
     <main ref={pageRef} className="overflow-x-clip bg-[#F5F2EB] text-[#111111]">
       {/* HERO */}
       <section data-ab-hero className="relative overflow-hidden bg-[#F5F2EB]">
-        <div className="mx-auto grid min-h-[92svh] max-w-[1600px] items-center gap-16 px-6 pb-20 pt-14 sm:px-10 lg:grid-cols-[1.15fr_0.85fr] lg:px-16">
+        <div className="mx-auto grid min-h-[92svh] max-w-[1600px] items-center gap-16 px-6 pb-15 pt-10 sm:px-10 lg:grid-cols-[1.15fr_0.85fr] lg:px-16">
           <div className="relative z-10">
             <p
               data-ab-reveal
@@ -171,54 +171,11 @@ export default function AboutPage() {
           </div>
         </div>
       </section>
-
-      {/* INTRODUCTION */}
-      <section className="bg-white px-6 py-28 sm:px-10 sm:py-36 lg:px-16 lg:py-44">
-        <div className="mx-auto max-w-[1440px]">
-          <p
-            data-ab-reveal
-            className="mb-8 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.35em] text-[#9A7539]"
-          >
-            <span className="h-px w-8 bg-[#9A7539]" />
-            Beyond the biography
-          </p>
-
-          <h2
-            data-ab-scrub
-            className="max-w-6xl text-[clamp(2.4rem,6vw,6.2rem)] font-medium leading-[1] tracking-[-0.075em]"
-          >
-            <ScrubWords text="I have always been drawn to the space between" />
-            <span className="font-serif font-normal italic text-[#9A7539]">
-              <ScrubWords text="what is" />
-            </span>
-            <ScrubWords text="and what could be." />
-          </h2>
-
-          <div
-            data-ab-reveal
-            className="mt-14 grid gap-9 border-t border-black/10 pt-9 sm:grid-cols-2 lg:max-w-4xl"
-          >
-            <p className="text-sm leading-8 text-black/55 sm:text-base">
-              That curiosity has shaped how I approach entrepreneurship,
-              leadership and strategy. I enjoy exploring difficult questions,
-              connecting ideas and looking for the opportunity hidden inside a
-              challenge.
-            </p>
-            <p className="text-sm leading-8 text-black/55 sm:text-base">
-              I do not believe meaningful progress comes from simply doing
-              more. I believe it comes from understanding what matters, making
-              deliberate choices and having the courage to build something
-              better.
-            </p>
-          </div>
-        </div>
-      </section>
-
       {/* TIMELINE */}
       <AboutTimeline lite={lite} />
 
       {/* ROLES */}
-      <section className="bg-[#F5F2EB] px-6 py-28 sm:px-10 sm:py-36 lg:px-16 lg:py-44">
+      <section className="bg-[#F5F2EB] px-6 py-14 sm:px-10 sm:py-18 lg:px-16 lg:py-22">
         <div className="mx-auto max-w-[1440px]">
           <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
             <div>
@@ -297,7 +254,7 @@ export default function AboutPage() {
       {/* PHILOSOPHY */}
       <section
         data-ab-philosophy
-        className="relative isolate overflow-hidden bg-[#D6A84B] px-6 py-28 sm:px-10 sm:py-36 lg:flex lg:min-h-[90svh] lg:items-center lg:px-16 lg:py-40"
+        className="relative isolate overflow-hidden bg-[#D6A84B] px-6 py-14 sm:px-10 sm:py-18 lg:flex lg:min-h-[90svh] lg:items-center lg:px-16 lg:py-20"
       >
         <div
           aria-hidden="true"
@@ -358,7 +315,7 @@ export default function AboutPage() {
       {/* CLOSING */}
       <section
         data-ab-closing
-        className="relative isolate overflow-hidden bg-[#111111] px-6 py-32 text-[#F5F2EB] sm:px-10 sm:py-44 lg:px-16 lg:py-52"
+        className="relative isolate overflow-hidden bg-[#111111] px-6 py-16 text-[#F5F2EB] sm:px-10 sm:py-22 lg:px-16 lg:py-25"
       >
         <div
           data-ab-closing-orbit

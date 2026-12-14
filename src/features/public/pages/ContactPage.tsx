@@ -709,51 +709,6 @@ export function ContactPage() {
           </div>
         </Container>
       </section>
-
-      {/* CLOSING */}
-      <section className="relative overflow-hidden bg-[#D6A84B] py-24 md:py-32">
-        <Container size="wide">
-          <div className="grid gap-10 md:grid-cols-12 md:items-end">
-            <div className="md:col-span-8">
-              <p className="mb-6 text-[10px] font-semibold uppercase tracking-[0.23em] text-[#111111]/60">
-                THE NEXT MOVE STARTS HERE
-              </p>
-
-              <h2 className="font-['Space_Grotesk'] text-5xl font-medium leading-[0.86] tracking-[-0.08em] md:text-[7rem]">
-                <span className="block overflow-hidden pb-[0.08em]">
-                  <span data-contact-cta-line className="block">
-                    THINK BIGGER.
-                  </span>
-                </span>
-                <span className="block overflow-hidden pb-[0.08em]">
-                  <span data-contact-cta-line className="block">
-                    START HERE.
-                  </span>
-                </span>
-              </h2>
-            </div>
-
-            <div data-contact-magnet-zone className="-m-6 w-fit p-6 md:col-span-4 md:justify-self-end">
-              <div data-contact-magnet className="w-fit">
-                <a
-                  href="#booking-form"
-                  data-button-tone="dark"
-                  className="site-button !h-auto !min-h-[68px] !overflow-visible !py-5 inline-flex items-center gap-5 whitespace-nowrap rounded-full !px-10 text-base font-semibold leading-normal sm:!min-h-[76px] sm:!px-12 sm:text-lg"
-                >
-                  <span className="site-button__content relative inline-flex shrink-0 items-center gap-4 whitespace-nowrap leading-normal">
-                    Begin your enquiry
-                    <ArrowUpRight
-                      size={21}
-                      aria-hidden="true"
-                      data-button-arrow="up"
-                    />
-                  </span>
-                </a>
-              </div>
-            </div>
-          </div>
-        </Container>
-      </section>
     </main>
   );
 }

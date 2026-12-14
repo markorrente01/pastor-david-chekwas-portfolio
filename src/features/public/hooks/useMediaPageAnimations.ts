@@ -47,7 +47,9 @@ const HOVER = {
 };
 
 export interface MediaPageOptions {
+  /** Called with the media item's id when a planet is clicked or tapped. */
   onSelect: (id: number) => void;
+  /** True while the detail panel is open. Hover and cursor pause. */
   locked: boolean;
   /** True on phones, tablets and reduced-motion: the hook does nothing. */
   disabled?: boolean;
@@ -62,12 +64,15 @@ export function useMediaPageAnimations(
   const optionsRef = useRef(options);
   optionsRef.current = options;
 
+  const disabled = options.disabled ?? false;
+
   const controlsRef = useRef<{ lock: () => void; unlock: () => void } | null>(
     null,
   );
-  const disabled = options.disabled ?? false;
+
   useLayoutEffect(() => {
     if (disabled) return;
+
     const page = pageRef.current;
     if (!page) return;
 
@@ -720,7 +725,7 @@ export function useMediaPageAnimations(
       gsap.killTweensOf(killables);
       context.revert();
     };
-  }, [pageRef, showIntro, setShowIntro]);
+  }, [pageRef, showIntro, setShowIntro, disabled]);
 
   // Pause hover and the custom cursor while the detail panel is open.
   useEffect(() => {

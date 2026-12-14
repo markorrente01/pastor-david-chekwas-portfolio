@@ -62,14 +62,6 @@ export function SpeakingCTA() {
                 </span>
               </span>
             </h2>
-
-            <p
-              data-speaking-cta-note
-              className="mt-8 max-w-md text-sm leading-7 text-brand-ink/65"
-            >
-              Every meaningful change begins with a conversation. Let's make
-              yours count.
-            </p>
           </div>
 
           <div data-speaking-cta-zone className="-m-6 w-fit p-6 lg:pb-9">

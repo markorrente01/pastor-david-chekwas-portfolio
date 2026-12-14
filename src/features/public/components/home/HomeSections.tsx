@@ -36,7 +36,7 @@ const metrics = [
 
 export function HomeStatement() {
   return (
-    <Section id="about" className="bg-brand-ivory py-24 sm:py-36">
+    <Section id="about" className="bg-brand-ivory py-12 sm:py-18">
       <Container size="wide">
         <p
           data-home-reveal
@@ -182,7 +182,7 @@ export function SpeakingTopics() {
   }, [activeIndex]);
 
   return (
-    <Section className="overflow-hidden bg-[#EAE6DD] py-24 sm:py-36">
+    <Section className="overflow-hidden bg-[#EAE6DD] py-12 sm:py-18">
       <Container size="wide">
         <div className="mb-14 flex flex-col justify-between gap-7 lg:mb-20 lg:flex-row lg:items-end">
           <div>
@@ -355,7 +355,7 @@ const SPHERE_SHADING =
 
 export function MediaOrbit() {
   return (
-    <Section className="overflow-hidden bg-brand-ink py-24 text-white sm:py-36">
+    <Section className="overflow-hidden bg-brand-ink py-12 text-white sm:py-18">
       <Container size="wide">
         <div className="grid items-center gap-16 lg:grid-cols-[.9fr_1.1fr]">
           <div>
@@ -534,7 +534,7 @@ export function TestimonialsPreview() {
   const current = quotes[active] ?? quotes[0]!;
 
   return (
-    <Section className="relative overflow-hidden bg-brand-ink py-24 text-brand-white sm:py-36">
+    <Section className="relative overflow-hidden bg-brand-ink py-12 text-brand-white sm:py-18">
       <div className="pointer-events-none absolute -right-40 top-0 size-[480px] rounded-full bg-brand-gold/[0.07] blur-[140px]" />
 
       <Container size="wide">
@@ -687,7 +687,7 @@ const events = [
 
 export function EventsPreview() {
   return (
-    <Section className="bg-[#EAE6DD] py-24 sm:py-32">
+    <Section className="bg-[#EAE6DD] py-12 sm:py-16">
       <Container size="wide">
         <div className="mb-14 flex items-end justify-between gap-5">
           <div>
@@ -798,7 +798,7 @@ const insights = [
 
 export function InsightsPreview() {
   return (
-    <Section className="overflow-hidden bg-brand-ivory py-24 sm:py-36">
+    <Section className="overflow-hidden bg-brand-ivory py-12 sm:py-18">
       <Container size="wide">
         <div className="mb-14 flex flex-col justify-between gap-7 lg:mb-20 lg:flex-row lg:items-end">
           <div>
@@ -901,7 +901,7 @@ export function BookingCTA() {
   return (
     <Section
       data-home-booking
-      className="relative isolate flex min-h-[82svh] items-center justify-center overflow-hidden bg-brand-gold px-6 py-24 text-brand-ink sm:min-h-[90svh] sm:px-10 sm:py-28"
+      className="relative isolate flex min-h-[82svh] items-center justify-center overflow-hidden bg-brand-gold px-6 py-12 text-brand-ink sm:min-h-[90svh] sm:px-10 sm:py-14"
     >
       <div className="relative flex w-full flex-col items-center justify-center text-center">
         {/* Concentric orbits */}
